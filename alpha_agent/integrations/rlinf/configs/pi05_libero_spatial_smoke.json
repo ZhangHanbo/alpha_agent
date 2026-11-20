@@ -1,0 +1,20 @@
+{
+  "upstream_config": "libero_spatial_ppo_openpi_pi05",
+  "overrides": {
+    "runner.save_interval": 1,
+    "runner.val_check_interval": -1,
+    "env.train.total_num_envs": 2,
+    "env.train.rollout_epoch": 1,
+    "env.train.max_episode_steps": 40,
+    "env.train.max_steps_per_rollout_epoch": 40,
+    "env.train.specific_reset_id": 0,
+    "env.train.video_cfg.save_video": false,
+    "env.eval.total_num_envs": 1,
+    "env.eval.video_cfg.save_video": false,
+    "rollout.pipeline_stage_num": 1,
+    "rollout.enable_offload": true,
+    "actor.enable_offload": true,
+    "actor.micro_batch_size": 1,
+    "actor.global_batch_size": 16
+  }
+}

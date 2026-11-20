@@ -1,0 +1,68 @@
+E1118 10:30:29.109837847 2093312 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.110012534 2093312 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+E1118 10:30:29.181653864 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181685745 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181698048 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181705452 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181716523 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181724328 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181731461 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181741911 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.181751890 2093227 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+Traceback (most recent call last):
+  File "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_runtime/RLinf/.venv/lib/python3.11/site-packages/ray/_private/workers/default_worker.py", line 241, in <module>
+    node = ray._private.node.Node(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_runtime/RLinf/.venv/lib/python3.11/site-packages/ray/_private/node.py", line 448, in __init__
+    node_info = ray._private.services.get_node(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_runtime/RLinf/.venv/lib/python3.11/site-packages/ray/_private/services.py", line 608, in get_node
+    return global_state.get_node(node_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_runtime/RLinf/.venv/lib/python3.11/site-packages/ray/_private/state.py", line 971, in get_node
+    accessor = self._connect_and_get_accessor()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_runtime/RLinf/.venv/lib/python3.11/site-packages/ray/_private/state.py", line 156, in _connect_and_get_accessor
+    self._global_state_accessor = GlobalStateAccessor(self.gcs_options)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/ray/includes/global_state_accessor.pxi", line 39, in ray._raylet.GlobalStateAccessor.__cinit__
+RuntimeError: Resource temporarily unavailable
+E1118 10:30:29.203823322 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.203868066 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.203886121 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.203922670 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.203937909 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.203949380 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204281059 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204316176 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204327637 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204339159 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204364898 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204375618 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204382892 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+E1118 10:30:29.204397039 2093294 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource temporarily unavailable
+E1118 10:30:29.676926506 2091687 thd.cc:157]                           pthread_create failed: Resource temporarily unavailable
+[2026-11-18 10:31:27,900 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093227) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:27,939 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093239) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:28,005 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093255) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:28,090 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093289) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:28,109 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093291) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:28,128 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093294) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:28,159 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093296) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:28,193 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093311) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:31:28,208 E 2091670 2091670] (raylet) worker_pool.cc:660: Some workers of the worker process(2093312) have not registered within the timeout. The process is dead, probably it crashed during start.
+[2026-11-18 10:32:13,240 E 2091670 2092248] (raylet) agent_manager.cc:87: The raylet exited immediately because one Ray agent failed, agent_name = dashboard_agent.
+The raylet fate shares with the agent. This can happen because
+- The version of `grpcio` doesn't follow Ray's requirement. Agent can segfault with the incorrect `grpcio` version. Check the grpcio version `pip freeze | grep grpcio`.
+- The agent failed to start because of unexpected error or port conflict. Read the log `cat /tmp/ray/session_latest/logs/{dashboard_agent|runtime_env_agent}.log`. You can find the log file structure here https://docs.ray.io/en/master/ray-observability/user-guides/configure-logging.html#logging-directory-structure.
+- The agent is killed by the OS (e.g., out of memory).

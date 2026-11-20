@@ -1,0 +1,13 @@
+{
+  "case_count": 4,
+  "cases_sha256": "f83cce2ffff4c86834732eb9645bf341f31f722c4c9d10ca7aa968389c77e70b",
+  "env_factory_sha256": "b792bdc2a089548d8bd5164a6d4c507b66c829e2c5182b0ae59522576e121a84",
+  "max_steps": 1000,
+  "num_shards": 1,
+  "policy_factory_sha256": "72c9ff37641401f65ed328d82eb452b3956377d936805759a7a1ff3c18e37190",
+  "record_video": false,
+  "run_identity": null,
+  "seed": 0,
+  "trace_mode": "gzip",
+  "version": 1
+}

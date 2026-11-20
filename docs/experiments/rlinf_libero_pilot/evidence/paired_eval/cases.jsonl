@@ -1,0 +1,4 @@
+{"id": "spatial-task0-state1", "suite": "libero_spatial", "task_id": 0, "initial_state_index": 1, "seed": 0}
+{"id": "spatial-task0-state2", "suite": "libero_spatial", "task_id": 0, "initial_state_index": 2, "seed": 0}
+{"id": "spatial-task1-state1", "suite": "libero_spatial", "task_id": 1, "initial_state_index": 1, "seed": 0}
+{"id": "spatial-task1-state2", "suite": "libero_spatial", "task_id": 1, "initial_state_index": 2, "seed": 0}

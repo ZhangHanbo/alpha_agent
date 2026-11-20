@@ -1,0 +1,63 @@
+{
+  "case_manifest": "cases.jsonl",
+  "evaluation_seed": 0,
+  "norm_stats": "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_runtime/checkpoints/45ccfcc4e28634f1576ebf78cab0fbe2fd82432d/physical-intelligence/libero/norm_stats.json",
+  "arms": {
+    "sft": {
+      "checkpoint": "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_runtime/checkpoints/45ccfcc4e28634f1576ebf78cab0fbe2fd82432d",
+      "summary": "sft/rollouts/summary.json",
+      "cases": {
+        "spatial-task0-state1": {
+          "status": "completed",
+          "success": true
+        },
+        "spatial-task0-state2": {
+          "status": "completed",
+          "success": true
+        },
+        "spatial-task1-state1": {
+          "status": "completed",
+          "success": true
+        },
+        "spatial-task1-state2": {
+          "status": "completed",
+          "success": true
+        }
+      }
+    },
+    "ppo": {
+      "checkpoint": "/home/zhb/projects/hive-umi-openpi/outputs/rlinf_libero_pilot_retry1/libero_spatial_ppo_openpi_pi05/checkpoints/global_step_2/actor/model_state_dict/full_weights.pt",
+      "summary": "ppo/rollouts/summary.json",
+      "cases": {
+        "spatial-task0-state1": {
+          "status": "completed",
+          "success": true
+        },
+        "spatial-task0-state2": {
+          "status": "completed",
+          "success": true
+        },
+        "spatial-task1-state1": {
+          "status": "completed",
+          "success": true
+        },
+        "spatial-task1-state2": {
+          "status": "completed",
+          "success": true
+        }
+      }
+    }
+  },
+  "paired": {
+    "case_ids": [
+      "spatial-task0-state1",
+      "spatial-task0-state2",
+      "spatial-task1-state1",
+      "spatial-task1-state2"
+    ],
+    "ppo_only": 0,
+    "sft_only": 0,
+    "ppo_minus_sft_success_rate": 0.0
+  },
+  "status": "completed"
+}

@@ -1,0 +1,24 @@
+[project]
+name = "alpha-agent"
+version = "0.1.0"
+description = "Simulation and post-training for vision-language robot tool policies"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+
+[project.scripts]
+alpha-agent = "alpha_agent.cli:main"
+
+[build-system]
+requires = ["setuptools>=80.9", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["alpha_agent*"]
+
+[tool.setuptools.package-data]
+"alpha_agent.integrations.rlinf" = ["configs/*.json", "configs/*.jsonl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
