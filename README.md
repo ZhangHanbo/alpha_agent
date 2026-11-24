@@ -2,6 +2,7 @@
 
 Alpha Agent studies how compact vision-language models learn to call robot tools from simulator feedback. The first experiments target AlphaGym tabletop manipulation. The RLinf integration provides a bounded LIBERO-Spatial post-training smoke test with checkpoint resume and paired evaluation.
 
+- [Tool-agent training and simulator runbooks](docs/agent-training.md)
 - [Research roadmap](docs/roadmap.md)
 - [Priorities and open issues](docs/todo.md)
 - [Literature and pinned sources](docs/literature/README.md)

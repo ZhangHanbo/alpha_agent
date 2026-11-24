@@ -1,0 +1,10 @@
+{
+  "suite": "behavior",
+  "simulator": {
+    "runtime_python": "outputs/behavior-venv/bin/python",
+    "source_root": "outputs/BEHAVIOR-1K"
+  },
+  "tools": {"profile": "motion"},
+  "policy": {"kind": "model"},
+  "evaluation": {"native": true, "allocated_gpus": 1}
+}

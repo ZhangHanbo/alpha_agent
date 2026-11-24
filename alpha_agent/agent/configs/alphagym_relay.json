@@ -1,0 +1,12 @@
+{
+  "suite": "alphagym",
+  "simulator": {
+    "source_root": "outputs/alphagym-pinned",
+    "runtime_python": "../alpha_gym/.venv/bin/python"
+  },
+  "tools": {
+    "profile": "manipulation",
+    "include": ["ee_move", "grasp", "place"]
+  },
+  "policy": {"kind": "oracle"}
+}

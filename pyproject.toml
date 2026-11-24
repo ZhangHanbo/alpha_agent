@@ -7,6 +7,10 @@ requires-python = ">=3.11,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 
+[project.optional-dependencies]
+agent = ["numpy>=1.24", "jsonschema>=4.18", "Pillow>=10", "websockets>=12", "msgpack>=1", "scipy>=1.10"]
+train = ["alpha-agent[agent]", "torch>=2.7", "transformers>=5.5,<6", "peft>=0.18", "safetensors>=0.5"]
+
 [project.scripts]
 alpha-agent = "alpha_agent.cli:main"
 
@@ -19,6 +23,7 @@ include = ["alpha_agent*"]
 
 [tool.setuptools.package-data]
 "alpha_agent.integrations.rlinf" = ["configs/*.json", "configs/*.jsonl"]
+"alpha_agent.agent" = ["configs/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

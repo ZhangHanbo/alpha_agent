@@ -1,0 +1,7 @@
+{
+  "suite": "robocasa",
+  "simulator": {"runtime_python": "outputs/robocasa-venv/bin/python", "depth": true},
+  "tools": {"profile": "motion"},
+  "policy": {"kind": "model"},
+  "evaluation": {"allocated_gpus": 1}
+}
