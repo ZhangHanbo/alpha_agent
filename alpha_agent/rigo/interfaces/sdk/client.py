@@ -62,9 +62,11 @@ def _identities(config, local, kind):
     profile = local_values.get(profiles, {}).get(name, {})
     tools = canonical_profile(config.get("tools", "manipulation"))
     native = set(REGISTRY)
-    if environment == "playground.franka":
+    if environment == "dual_franka":
         native = {"native_step"}
-        if simulator.get("env_options", {}).get("control_mode", "cartesian") == "cartesian":
+        if simulator.get("env_task") in {None, "block_transfer", "free_play"} and (
+            simulator.get("env_options", {}).get("control_mode", "cartesian") == "cartesian"
+        ):
             native.update(("ee_move", "gripper_set", "plan_motion"))
         if simulator.get("pddlstream"):
             native.add("plan_task")

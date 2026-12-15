@@ -134,7 +134,7 @@ def _verify_group(directory, key, cell, value):
     if (
         resolved["harness"]["kind"] != expected_harness
         or resolved["harness"]["settings"].get("rsi", {}).get("max_revisions_per_episode", 0) != 0
-        or resolved["simulator"].get("env_id") != "playground.franka"
+        or resolved["simulator"].get("env_id") != "dual_franka"
         or resolved["simulator"].get("env_task") != "block_transfer"
         or resolved["recording"] != "turns"
     ):

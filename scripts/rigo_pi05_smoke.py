@@ -41,7 +41,7 @@ def configuration(args, metadata):
     gym = args.gym.resolve()
     revision = subprocess.check_output(["git", "-C", str(gym), "rev-parse", "HEAD"], text=True).strip()
     simulator = {
-        "env_id": "benchmark.libero", "env_task": "libero_spatial/0",
+        "env_id": "libero_classic", "env_task": "libero_spatial/0",
         "runtime_python": os.getenv("RIGO_SIM_LIBERO_PYTHON", str(ROOT / "outputs/rigo-libero-venv/bin/python")),
         "source_root": str(gym), "source_commit": revision, "allow_dirty": args.allow_dirty,
         "env_options": {

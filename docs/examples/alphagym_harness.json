@@ -2,7 +2,7 @@
   "config_version": 1,
   "backend": "alphagym",
   "simulator": {
-    "env_id": "playground.franka",
+    "env_id": "dual_franka",
     "env_task": "block_transfer",
     "source_root": "${alphagym_root}",
     "runtime_python": "${alphagym_python}",

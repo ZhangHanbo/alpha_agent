@@ -27,7 +27,7 @@ def _capabilities(config, suite):
         capabilities = LiberoBackend.capabilities
         if simulator.get("hive_pi"):
             capabilities = capabilities | {"vla_act"}
-    elif simulator.get("task") in {"t08", "long_horizon.causal_dual_flexiv_t08_v1"}:
+    elif simulator.get("task") in {"t08", "long_horizon.flexiv_rearrange_v1"}:
         capabilities, overrides = T08.capabilities, T08.tool_overrides
     elif is_open_tabletop(config):
         capabilities, overrides = OpenTabletopBackend.capabilities, OpenTabletopBackend.tool_overrides

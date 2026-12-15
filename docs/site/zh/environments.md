@@ -6,18 +6,18 @@
 from alpha_agent_sdk import environments as envs
 
 print(envs.list_envs())
-print(envs.list_tasks("playground.franka"))
-spec = envs.preflight("playground.franka", task="block_transfer")
+print(envs.list_tasks("dual_franka"))
+spec = envs.preflight("dual_franka", task="block_transfer")
 print(spec.checked)
 ```
 
 | 环境族 | 应核对的配置 |
 | --- | --- |
-| `playground.franka` | 双 Franka、方块交接或组合任务、控制模式 |
-| `playground.flexiv` | 双 Flexiv、T08 资产与规划依赖 |
-| `playground.autolife` | 已启动的远端仿真服务与场景 |
-| `benchmark.libero` / `benchmark.libero_pro` | 区分 Classic 与 Pro 的任务目录、动作和图像约定 |
-| `benchmark.behavior_1k` / `benchmark.robocasa365` | 原生资产、任务划分和专用 Worker |
+| `dual_franka` | 双 Franka、方块交接或组合任务、控制模式 |
+| `dual_flexiv` | 双 Flexiv、T08 资产与规划依赖 |
+| `autolife` | 已启动的远端仿真服务与场景 |
+| `libero_classic` / `libero_pro` | 区分 Classic 与 Pro 的任务目录、动作和图像约定 |
+| `behavior_1k` / `robocasa365` | 原生资产、任务划分和专用 Worker |
 
 ## 增加仿真
 

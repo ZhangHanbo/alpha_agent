@@ -106,7 +106,7 @@ class FrankaRuntime:
 
     def native_oracle(self, case=None):
         """Native expert diagnostics. The result never enters a model prompt."""
-        from alpha_gym.benchmarks.causal_dual_franka.expert import ClosedLoopDualFrankaExpert
+        from alpha_gym.benchmarks.franka_dual_pnp.expert import ClosedLoopDualFrankaExpert
 
         if case is not None:
             self.reset(case)

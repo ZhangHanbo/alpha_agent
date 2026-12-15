@@ -10,7 +10,7 @@ class RelayBackend(FrankaRuntime):
 
     def reset(self, case):
         from alpha_gym.benchmarks import make_runtime
-        from alpha_gym.benchmarks.causal_dual_franka.programs import make_cross_table_task
+        from alpha_gym.benchmarks.franka_dual_pnp.programs import make_cross_table_task
 
         self.close()
         seed = case["seed"]

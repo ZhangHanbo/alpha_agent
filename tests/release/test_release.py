@@ -41,7 +41,7 @@ def test_wheel_identity_can_be_used_without_a_checkout(distribution):
     pin, *unused = distribution
     runtime = installed.alphagym_runtime()
     assert runtime == {"runtime_python": sys.executable, "source_distribution": pin}
-    check_worker({"backend": "alphagym", "simulator": {**runtime, "env_id": "playground.franka"}})
+    check_worker({"backend": "alphagym", "simulator": {**runtime, "env_id": "dual_franka"}})
     with pytest.raises(ValueError, match="differs"):
         installed.verify_installed_alphagym({"source_distribution": {**pin, "commit": "a" * 40}})
 

@@ -80,9 +80,9 @@
     const h=select(grid,"Harness",["agentic_libero","cap","capx","aspire","rax"],"harness");
     const m=select(grid,t("Model profile","模型配置"),["commercial-vlm","qwen3.5-4b","text-only"],"model");
     const tools=select(grid,t("Tool profile","工具配置"),["matched-arm","learned","matched-arm + plan_motion"],"tools");
-    const env=select(grid,t("Environment","环境"),["playground.franka","benchmark.libero","real.yam"],"env");
+    const env=select(grid,t("Environment","环境"),["dual_franka","libero_classic","real.yam"],"env");
     const v2h=select(grid,t("Evaluation harness","评测方法"),["agentic_libero","capx","cap","aspire","rax","rax-online","rpent","sym-ex"],"eval-method");
-    const v2env=select(grid,t("Evaluation environment","评测环境"),["playground.franka","libero-pro","robocasa"],"eval-env");
+    const v2env=select(grid,t("Evaluation environment","评测环境"),["dual_franka","libero-pro","robocasa"],"eval-env");
     const v2limit=select(grid,t("Scoring groups","计分组"),[["auto",t("Method default","按方法默认值")],["single","[0]"],["pair","[0, 2]"]],"eval-groups");
     const status=box("report"), result=box("code-area"), actions=box("row"); let config;
     download(actions,t("Save JSON","下载 JSON"),"agent.json",()=>config);
@@ -92,7 +92,7 @@
       for(const control of [h,tools,env])control.parentNode.hidden=evaluation;
       for(const control of [v2h,v2env,v2limit])control.parentNode.hidden=!evaluation;
       if(evaluation) {
-        const harness=v2h.value, environment=v2env.value, native=environment==="playground.franka";
+        const harness=v2h.value, environment=v2env.value, native=environment==="dual_franka";
         const live=["agentic_libero","capx"].includes(harness);
         const paired=v2limit.value==="pair" || (v2limit.value==="auto" && live);
         config={contract:"rigo.harness/v2",backend:native?"native":"studio",harness,environment,
@@ -110,7 +110,7 @@
         actions.firstChild.disabled=unavailable;
         return;
       }
-      const franka=env.value==="playground.franka", learned=tools.value==="learned";
+      const franka=env.value==="dual_franka", learned=tools.value==="learned";
       const policy={profile:"learned",sets:["learned"],include:["vla_act"],providers:{vla:{kind:"hive_pi"}}};
       const motion={profile:"motion",sets:[],include:["focus_view","project_target","ee_move","gripper_set","plan_motion"]};
       const sim={env_id:env.value,env_task:franka?"block_transfer":"libero_spatial/0",
@@ -141,12 +141,12 @@
     const tools=window.rigoTools;
     const grid=box("cols"), all=t("All","全部");
     const group=select(grid,t("Capability","能力类别"),[["",all],...new Set(tools.map(x=>x.group))],"group");
-    const env=select(grid,t("Environment example","环境示例"),[["",all],"playground.franka","benchmark.libero","mobile-household","t08-planner"],"environment");
+    const env=select(grid,t("Environment example","环境示例"),[["",all],"dual_franka","libero_classic","mobile-household","t08-planner"],"environment");
     const search=el("input",el("label",lab,t("Find a tool","查找工具"))); search.type="search"; search.placeholder="project_target";
     const info=el("small",lab), list=box("row list"), detail=box("box");
     const examples={
-      "playground.franka":["focus_view","project_target","ee_move","gripper_set"],
-      "benchmark.libero":["vla_act","native_step"],
+      "dual_franka":["focus_view","project_target","ee_move","gripper_set"],
+      "libero_classic":["vla_act","native_step"],
       "mobile-household":["focus_view","segment","project_target","navigate","place_at","actuate","grasp"],
       "t08-planner":["plan_task","plan_motion","grasp","place"]
     };

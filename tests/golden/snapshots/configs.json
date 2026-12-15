@@ -137,7 +137,7 @@
     "simulator": {
       "allow_dirty": true,
       "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
-      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_commit": "a79c191b9b063f86c5b446019120f548570d1b6f",
       "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
       "task": "composition"
     },
@@ -202,7 +202,7 @@
     "simulator": {
       "allow_dirty": true,
       "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
-      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_commit": "a79c191b9b063f86c5b446019120f548570d1b6f",
       "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
       "task": "relay"
     },
@@ -227,7 +227,7 @@
     "simulator": {
       "allow_dirty": true,
       "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
-      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_commit": "a79c191b9b063f86c5b446019120f548570d1b6f",
       "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
       "task": "t08"
     },
@@ -252,7 +252,7 @@
     "simulator": {
       "allow_dirty": true,
       "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
-      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_commit": "a79c191b9b063f86c5b446019120f548570d1b6f",
       "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
       "task": "t08"
     },
@@ -276,7 +276,7 @@
     "simulator": {
       "allow_dirty": true,
       "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
-      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_commit": "a79c191b9b063f86c5b446019120f548570d1b6f",
       "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
       "task": "open_tabletop"
     },

@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 from hashlib import sha256
-from inspect import signature
 from math import atan2, cos, sin
 from pathlib import Path
 from time import monotonic
@@ -13,6 +12,7 @@ from ..core.errors import ControlAbort, InvalidCall
 from ..contracts.backend import BackendFeatures
 from ..core.installed import verify_installed_alphagym
 from ..core.provenance import git_state, source_identity
+from ..eval.catalog import COMPOSE_PROTOCOL, canonical_env
 from .alphagym_mobile import MOBILE_ARMS, MOBILE_TOOLS, MobileEpisode
 from .common import finite_vector, format_result
 from .household import TickControl
@@ -70,21 +70,16 @@ def _rotation_error(current, goal):
 
 def _options(env_id, preset, configured, case):
     options = dict(configured)
-    if env_id == "playground.franka":
+    if env_id == "dual_franka":
         if preset == "block_transfer" and "direction" in case:
             options["direction"] = case["direction"]
-        if preset == "composition":
-            if "replica_index" in case:
-                options["replica_index"] = case["replica_index"]
-            if case.get("task_id") not in {None, "composition"}:
-                options["task_id"] = case["task_id"]
-    elif env_id in {"benchmark.robocasa365", "benchmark.behavior_1k"}:
+    elif env_id in {"robocasa365", "behavior_1k"}:
         split = case.get("native_split", case.get("split"))
         if split is not None:
             options["split"] = split
-        if env_id == "benchmark.behavior_1k" and "instance" in case:
+        if "instance" in case:
             options["instance"] = case["instance"]
-    elif env_id == "benchmark.libero_pro" and options.get("init_mode", "saved") == "saved":
+    elif env_id == "libero_pro" and options.get("init_mode", "saved") == "saved":
         instance = case.get("instance", case.get("initial_state_index"))
         if instance is not None:
             options["instance"] = instance
@@ -103,11 +98,14 @@ class AlphaGymEnvBackend:
         task_planner=None,
         cartesian_step_m=None,
         mobile_household=False,
+        resolve_case=None,
     ):
+        self._resolve_case = resolve_case
+        env_id = canonical_env(env_id)
         self._factory, self._env_id, self._preset, self._options = factory, env_id, preset, options
         self.identity = identity
         self._franka = (
-            env_id == "playground.franka"
+            env_id == "dual_franka"
             and preset in {None, "free_play", "block_transfer"}
             and (options.get("control_mode", "cartesian") == "cartesian")
         )
@@ -125,7 +123,7 @@ class AlphaGymEnvBackend:
             _ARM_ACTIONS | {"plan_motion"} if self._franka else frozenset()
         )
         if self._mobile_arms:
-            self.capabilities = MOBILE_TOOLS | ({"torso_move"} if env_id == "benchmark.robocasa365" else set())
+            self.capabilities = MOBILE_TOOLS | ({"torso_move"} if env_id == "robocasa365" else set())
         self._task_planner = task_planner
         if task_planner is not None:
             if not self._franka or preset != "block_transfer":
@@ -140,6 +138,70 @@ class AlphaGymEnvBackend:
         self._env = self._guard = self._recorder = None
         self._stopped = False
 
+    def _composition(self, case):
+        if self._resolve_case is None:
+            raise ValueError("Native composition requires an Alpha Gym worker with Case v2")
+        task = self._preset
+        options = dict(self._options)
+        configured = options.pop("task_id", None)
+        selected = case.get("task_id") or configured
+        if (
+            configured
+            and selected
+            and (
+                not isinstance(selected, str)
+                or not isinstance(configured, str)
+                or selected.removeprefix("composition/") != configured.removeprefix("composition/")
+            )
+        ):
+            raise ValueError("Conflicting composition task IDs")
+        if task in ("composition", COMPOSE_PROTOCOL):
+            task = selected
+        if not isinstance(task, str) or not task or task == "composition":
+            raise ValueError("Select an explicit composition task")
+        task = task if task.startswith("composition/") else f"composition/{task}"
+        if selected and selected not in {task, task.split("/", 1)[1]}:
+            raise ValueError("Composition task differs from the configured task")
+        indices = [source[key] for source in (case, options) for key in ("instance", "replica_index") if key in source]
+        if indices and any(index != indices[0] for index in indices):
+            raise ValueError("Conflicting composition instances")
+        for field in ("instance", "replica_index"):
+            options.pop(field, None)
+        protocol = case.get("protocol_id")
+        partition = case.get("partition", case.get("split"))
+        if protocol:
+            split = {"development": "dev", "final": "eval"}.get(partition)
+            if (
+                protocol != COMPOSE_PROTOCOL
+                or not split
+                or case.get("native_split", case.get("split")) != split
+                or case.get("faults")
+                or case.get("instruction")
+                or not indices
+                or case.get("seed") is None
+            ):
+                raise ValueError("Native composition requires an unmodified catalog case")
+        elif self._preset == COMPOSE_PROTOCOL or partition in {"eval", "final"}:
+            raise ValueError("Final composition requires the independent protocol")
+        else:
+            split = case.get("native_split")
+        for field, expected in (("seed", case.get("seed")), ("split", split)):
+            if options.pop(field, expected) != expected:
+                raise ValueError(f"Conflicting composition {field}")
+        resolved = self._resolve_case(
+            protocol or "dual_franka",
+            task=task,
+            instance=indices[0] if indices else 0,
+            seed=case.get("seed"),
+            split=split,
+            **options,
+        )
+        if resolved.protocol_id != protocol or (protocol and case.get("manifest_sha256") != resolved.manifest_sha256):
+            raise ValueError("Composition protocol or manifest differs from the catalog")
+        if partition == "train" and resolved.split != "train":
+            raise ValueError("Training requires a native training program")
+        return resolved
+
     def reset(self, case):
         self.close()
         if self._task_planner is not None and case.get("partition", case.get("split")) != "train":
@@ -147,20 +209,51 @@ class AlphaGymEnvBackend:
         if not self._mobile_arms and case.get("condition", "nominal") != "nominal":
             raise ValueError("The AlphaGym environment bridge requires an explicitly supported fault-free reset")
         task = self._preset
-        if self._env_id.startswith("benchmark."):
+        if self._env_id in {"libero_classic", "libero_pro", "robocasa365", "behavior_1k"}:
             if task is not None and case.get("task_id") not in {None, task}:
                 raise ValueError("Configured AlphaGym benchmark task differs from the selected case")
             task = task or case.get("task_id")
         options = _options(self._env_id, task, self._options, case)
-        self._env = self._factory(self._env_id, task=task, **options)
+        resolved = None
+        if self._env_id == "dual_franka" and (
+            task in ("composition", COMPOSE_PROTOCOL) or str(task).startswith("composition/")
+        ):
+            resolved = self._composition(case)
+            task = resolved.task_id
+            self._env = self._factory(resolved)
+        else:
+            if self._resolve_case and case.get("seed") is not None:
+                if options.get("seed", case["seed"]) != case["seed"]:
+                    raise ValueError("Configured seed differs from the selected case")
+                options["seed"] = case["seed"]
+            self._env = self._factory(self._env_id, task=task, **options)
         try:
             if self._franka and (self._env.action_spec.contract, self._env.action_spec.shape) != (
                 _FRANKA_CARTESIAN,
                 (14,),
             ):
                 raise ValueError("AlphaGym Franka action contract does not match the Cartesian tools")
-            seed = case.get("seed")
-            self._raw, self._info = self._env.reset(seed=seed)
+            if resolved:
+                spec = self._env.action_spec
+                if resolved.protocol_id and (spec.contract, spec.shape, spec.frame) != (
+                    "dual_franka_joint_position_width_force_v1",
+                    (18,),
+                    "joint",
+                ):
+                    raise ValueError("Composition protocol requires the 18D joint position contract")
+                self._raw, self._info = self._env.reset()
+                expected = {
+                    "seed": resolved.seed,
+                    "task_id": resolved.task_id,
+                    "replica_index": resolved.instance,
+                    "split": resolved.split,
+                    "manifest_sha256": resolved.manifest_sha256,
+                    "protocol_id": resolved.protocol_id,
+                }
+                if any(self._info.get(key) != value for key, value in expected.items()):
+                    raise ValueError("Composition reset differs from the selected case")
+            else:
+                self._raw, self._info = self._env.reset(seed=case.get("seed"))
             self._physics_origin = self._info.get("physics_step", 0)
             self._controls = 0
             self._finished = (False, False)
@@ -198,9 +291,10 @@ class AlphaGymEnvBackend:
         return {
             "env_id": self._env_id,
             "task": task,
-            "seed": case.get("seed"),
+            "seed": self._info.get("seed", case.get("seed")),
             "split": self._info.get("split"),
-            "instance": self._info.get("native_instance", self._info.get("instance")),
+            "instance": self._info.get("native_instance", self._info.get("instance", self._info.get("replica_index"))),
+            **{key: self._info[key] for key in ("protocol_id", "manifest_sha256") if key in self._info},
             "action_contract": spec.contract,
             "action_shape": spec.shape,
             "action_dtype": getattr(spec, "dtype", None),
@@ -514,19 +608,23 @@ def build(config):
         identity = {"source_distribution": verify_installed_alphagym(config)}
     else:
         identity = _checkout_identity(config, alpha_gym)
-    env_id, task = config["env_id"], config.get("env_task")
-    # New catalogs expose canonical IDs by default. Rigo v1/v2 still binds the
-    # legacy action contracts and passes the original ID through unchanged.
-    catalog = alpha_gym.list_envs
-    known = catalog(legacy=True) if "legacy" in signature(catalog).parameters else catalog()
-    if env_id not in known:
+    env_id, task = canonical_env(config["env_id"]), config.get("env_task")
+    names = {canonical_env(key): key for key in alpha_gym.list_envs()}
+    if env_id not in names:
         raise ValueError(f"Unknown AlphaGym environment {env_id!r}")
-    if env_id == "benchmark.libero":
+    factory = alpha_gym.make_env
+    if names[env_id] != env_id:
+        # The pinned 0.6.0 wheel predates canonical IDs and Case v2.
+        def factory(name, **settings):
+            settings.pop("seed", None)
+            return alpha_gym.make_env(names[name], **settings)
+
+    if env_id == "libero_classic":
         from .libero import AlphaGymLibero
 
-        return AlphaGymLibero(alpha_gym.make_env, {**identity, "env_id": env_id}, config)
+        return AlphaGymLibero(factory, {**identity, "env_id": env_id}, config)
     if config.get("hive_pi") is not None:
-        raise ValueError("The normalized LIBERO learned actuator requires benchmark.libero")
+        raise ValueError("The normalized LIBERO learned actuator requires libero_classic")
     pddlstream = config.get("pddlstream", False)
     if type(pddlstream) is not bool:
         raise ValueError("AlphaGym pddlstream must be Boolean")
@@ -537,7 +635,7 @@ def build(config):
         planner = plan_task
         identity["task_solver_lock"] = solver_lock()
     return AlphaGymEnvBackend(
-        alpha_gym.make_env,
+        factory,
         env_id,
         task,
         config.get("env_options", {}),
@@ -545,4 +643,5 @@ def build(config):
         task_planner=planner,
         cartesian_step_m=config.get("franka_cartesian_step_m"),
         mobile_household=config.get("mobile_household", False),
+        resolve_case=getattr(alpha_gym, "resolve_case", None),
     )

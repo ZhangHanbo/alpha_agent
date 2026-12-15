@@ -54,7 +54,7 @@ def _run(monkeypatch, tmp_path, actions, *, limit=0, backend=None, max_turns=10)
     client = _client(actions, requests)
     config = {
         "backend": "alphagym",
-        "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"},
+        "simulator": {"env_id": "dual_franka", "env_task": "block_transfer"},
         "harness": {"settings": {"max_turns": max_turns, "rsi": {"max_revisions_per_episode": limit}}},
         "recording": "off",
     }

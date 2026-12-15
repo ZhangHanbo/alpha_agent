@@ -6,6 +6,7 @@ from functools import partial
 from ...app.evaluation import EVALUATION_PARTITIONS, select_cases
 from ...app.inference import api_client
 from ...evaluation import run_development, run_experiment
+from ...eval.catalog import canonical_env, composition_protocol
 from ...evaluation.adapters import make_harness
 from ...evaluation.native import NativeBackend, native_tools
 from ...evaluation.preparation import bind_prepared, preparation_role
@@ -22,7 +23,8 @@ def _native_config(config, path, local):
     if config.partition not in EVALUATION_PARTITIONS:
         raise ValueError("Unknown AlphaGym partition")
     simulator = {"env_id": config.environment, "env_task": config.task}
-    franka = config.environment == "playground.franka"
+    composition = composition_protocol(simulator) or str(config.task).startswith("composition/")
+    franka = canonical_env(config.environment) == "dual_franka" and not composition
     if franka and config.task is None:
         simulator["env_task"] = "block_transfer"
     if config.env_options is not None or franka:
@@ -30,13 +32,18 @@ def _native_config(config, path, local):
             config.env_options if config.env_options is not None else {"control_mode": "cartesian"}
         )
     runtime = {k: v for k, v in config.to_dict().items() if k.startswith("max_")}
+    default_tools = (
+        {"profile": "perception", "include": ["native_step"]}
+        if composition
+        else ("matched-arm" if franka else "manipulation")
+    )
     raw = {
         "backend": "alphagym",
         "runtime": runtime,
         "simulator": simulator,
         "recording": "turns",
         "harness": {"kind": config.harness, "settings": config.settings},
-        "tools": config.tools if config.tools is not None else ("matched-arm" if franka else "manipulation"),
+        "tools": config.tools if config.tools is not None else default_tools,
     }
     if config.cases is not None:
         raw["cases"] = config.cases
@@ -44,6 +51,8 @@ def _native_config(config, path, local):
 
 
 def _cases(config, native):
+    if config.partition == "final" and composition_protocol(native["simulator"]) and config.seeds:
+        raise ValueError("The independent final evaluation requires the full composition population")
     rows = select_cases(native, config.partition, selected=config.case_ids or ())
     if config.seeds:
         by_seed = {seed: [r for r in rows if r.get("seed") == seed] for seed in config.seeds}

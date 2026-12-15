@@ -12,7 +12,7 @@ from .household import HOUSEHOLD_TOOLS, MobileHousehold
 from .household_vision import yaw_matrix
 
 
-MOBILE_ARMS = {"benchmark.robocasa365": ("right",), "benchmark.behavior_1k": ("left", "right")}
+MOBILE_ARMS = {"robocasa365": ("right",), "behavior_1k": ("left", "right")}
 MOBILE_TOOLS = HOUSEHOLD_TOOLS | {"base_move", "ee_move", "gripper_set"}
 _CONTRACT = "mobile_cartesian_delta/v1"
 

@@ -27,7 +27,7 @@ def plan(local=None):
             "source_commit": "${alphagym_source_commit}",
             "runtime_python": "${alphagym_python}",
             "allow_dirty": values.get("alphagym_allow_dirty", False),
-            "env_id": "playground.franka",
+            "env_id": "dual_franka",
             "env_task": "block_transfer",
             "env_options": {"control_mode": "cartesian"},
         },

@@ -175,7 +175,7 @@ def test_household_gate_on_public_alphagym_fixture(env_id, monkeypatch, tmp_path
 
     def make_env(selected, *, task, split, instance=None):
         assert selected == env_id and task == BENCHMARKS[env_id][0] and split == native_split
-        arms = ("right",) if env_id == "benchmark.robocasa365" else ("left", "right")
+        arms = ("right",) if env_id == "robocasa365" else ("left", "right")
         return MobileFixtureEnv(split, instance, arms)
 
     @contextmanager
@@ -234,7 +234,7 @@ def test_startup_audit_keeps_missing_worker_reason(monkeypatch, tmp_path):
     monkeypatch.setattr(qualify_mobile_household, "run_campaign", unavailable)
     config = {
         "backend": "alphagym",
-        "simulator": {"env_id": "benchmark.behavior_1k", "mobile_household": True},
+        "simulator": {"env_id": "behavior_1k", "mobile_household": True},
         "tools": "mobile-household",
         "cases": [
             {

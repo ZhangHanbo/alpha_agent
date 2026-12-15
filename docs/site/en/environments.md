@@ -6,18 +6,18 @@ Discover available families first. Listing a name does not provision its native 
 from alpha_agent_sdk import environments as envs
 
 print(envs.list_envs())
-print(envs.list_tasks("playground.franka"))
-spec = envs.preflight("playground.franka", task="block_transfer")
+print(envs.list_tasks("dual_franka"))
+spec = envs.preflight("dual_franka", task="block_transfer")
 print(spec.checked)
 ```
 
 | Family | Configuration to verify |
 | --- | --- |
-| `playground.franka` | Dual Franka, block transfer or composition, control mode |
-| `playground.flexiv` | Dual Flexiv, T08 assets and planner dependencies |
-| `playground.autolife` | Existing remote simulator and scene |
-| `benchmark.libero` / `benchmark.libero_pro` | Distinct Classic and Pro task catalogs, action and image conventions |
-| `benchmark.behavior_1k` / `benchmark.robocasa365` | Native assets, task splits and dedicated workers |
+| `dual_franka` | Dual Franka, block transfer or composition, control mode |
+| `dual_flexiv` | Dual Flexiv, T08 assets and planner dependencies |
+| `autolife` | Existing remote simulator and scene |
+| `libero_classic` / `libero_pro` | Distinct Classic and Pro task catalogs, action and image conventions |
+| `behavior_1k` / `robocasa365` | Native assets, task splits and dedicated workers |
 
 ## Add a simulation
 

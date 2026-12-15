@@ -83,7 +83,7 @@ def test_native_restart_isolates_policy_and_public_frame_ids(monkeypatch, tmp_pa
     monkeypatch.setattr(native, "open_backend", worker)
     config = {
         "backend": "alphagym",
-        "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"},
+        "simulator": {"env_id": "dual_franka", "env_task": "block_transfer"},
         "tools": {"profile": "motion", "sets": [], "include": ["vla_act"], "providers": {"vla": {}}},
         "recording": "off",
     }

@@ -61,7 +61,7 @@ def paired(output: Path, local: Path | None = None):
         harness="gripper_check",
         model="width",
         tools="matched-arm",
-        environment="playground.franka",
+        environment="dual_franka",
         task="block_transfer",
         revision_limits=[0, 2],
     )

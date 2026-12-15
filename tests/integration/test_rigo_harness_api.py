@@ -182,7 +182,7 @@ def test_harnesses_share_cli_campaign_and_score(kind, monkeypatch, tmp_path):
         json.dumps(
             {
                 "backend": "alphagym",
-                "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"},
+                "simulator": {"env_id": "dual_franka", "env_task": "block_transfer"},
                 "recording": "turns",
                 "harness": {"kind": kind},
                 "model": {"profile": "fixture"},
@@ -228,7 +228,7 @@ def test_api_teacher_admits_one_verified_trace_and_rebuilds_same_digest(monkeypa
     case = make_case("teacher", split="train", partition="train")
     config = {
         "backend": "alphagym",
-        "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"},
+        "simulator": {"env_id": "dual_franka", "env_task": "block_transfer"},
         "cases": [case],
         "teacher": {"kind": "api"},
         "harness": {"kind": "cap"},

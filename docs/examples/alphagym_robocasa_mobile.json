@@ -1,7 +1,7 @@
 {
   "backend": "alphagym",
   "simulator": {
-    "env_id": "benchmark.robocasa365",
+    "env_id": "robocasa365",
     "env_task": "RestockBowls",
     "source_root": "${alphagym_root}",
     "runtime_python": "${alphagym_python}",

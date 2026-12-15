@@ -71,14 +71,14 @@ def test_interactive_guides(page, lang):
     expect(page.locator(".lab .box")).to_contain_text("alpha_policy")
     visit(page, f"{lang}/configure.html")
     config = json.loads(page.locator(".code-area code").text_content())
-    assert config["simulator"]["env_id"] == "playground.franka"
+    assert config["simulator"]["env_id"] == "dual_franka"
     page.locator("#harness").select_option("capx")
     page.locator("#model").select_option("text-only")
     expect(page.locator(".lab .caution")).to_be_visible()
     page.locator("#env").select_option("real.yam")
     expect(page.locator(".lab .row button").first).to_be_disabled()
     visit(page, f"{lang}/tools.html")
-    page.locator("#environment").select_option("benchmark.libero")
+    page.locator("#environment").select_option("libero_classic")
     page.locator("#group").select_option("learned")
     expect(page.locator(".lab .list button")).to_have_count(1)
     expect(page.locator(".lab .box h3").first).to_have_text("vla_act")

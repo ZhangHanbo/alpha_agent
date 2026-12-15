@@ -56,7 +56,7 @@ def frozen(tmp_path, monkeypatch):
     held = make_case("held", seed=3, split="final", partition="final")
     config = {
         "backend": "alphagym",
-        "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"},
+        "simulator": {"env_id": "dual_franka", "env_task": "block_transfer"},
         "harness": {"kind": "aspire", "settings": {"vision": False}},
         "recording": "turns",
         "tools": "matched-arm",

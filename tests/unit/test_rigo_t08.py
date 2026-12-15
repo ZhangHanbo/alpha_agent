@@ -42,7 +42,7 @@ def test_t08_uses_freshly_settled_world_and_fingerprints_measured_joints(monkeyp
         ),
         executor=SimpleNamespace(T08PhysicalExecutor=lambda *args, **kwargs: None),
     )
-    monkeypatch.setitem(sys.modules, "alpha_gym.benchmarks.causal_dual_flexiv_tabletop_rearrangement", native)
+    monkeypatch.setitem(sys.modules, "alpha_gym.benchmarks.flexiv_rearrange", native)
     backend = T08.__new__(T08)
     backend.world = backend.scratch = backend._recorder = None
     backend.horizon, backend.identity, backend.config = 1000, {}, {}
@@ -103,7 +103,7 @@ class FakeExecutor:
 
 @pytest.fixture
 def backend(monkeypatch):
-    planner = ModuleType("alpha_gym.benchmarks.causal_dual_flexiv_tabletop_rearrangement.tamp")
+    planner = ModuleType("alpha_gym.benchmarks.flexiv_rearrange.tamp")
     planner.solve_t08 = lambda **_: SimpleNamespace(
         planner="test-planner", actions=[SimpleNamespace(name=name, arguments=(arm, target))
                                          for name, arm, target in SCHEDULE])

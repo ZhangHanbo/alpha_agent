@@ -7,7 +7,7 @@ from alpha_agent_sdk import environments
 
 
 def main():
-    name, task = "playground.franka", "block_transfer"
+    name, task = "dual_franka", "block_transfer"
     check = environments.preflight(name, task=task)
     with environments.make(name, task=task, control_mode="cartesian") as env:
         observation, _ = env.reset(seed=0)

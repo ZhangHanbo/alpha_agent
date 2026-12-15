@@ -594,7 +594,7 @@ class AlphaGymLibero(LiberoBackend):
         if not instances or any(type(i) is not int or i != instances[0] or i < 0 for i in instances):
             raise ValueError("Classic LIBERO requires one consistent saved instance")
         seed = _integer(case.get("seed"), "LIBERO seed")
-        self.env = self._factory("benchmark.libero", task=task, **{**self._options, "instance": instances[0]})
+        self.env = self._factory("libero_classic", task=task, **{**self._options, "instance": instances[0], "seed": seed})
         try:
             spec = self.env.action_spec
             if (spec.contract, spec.shape, spec.frame) != (_HIVE_ACTION_CONTRACT, (7,), "world"):

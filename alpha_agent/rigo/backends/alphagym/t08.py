@@ -76,7 +76,7 @@ def _tool_overrides():
 
 
 def build(config, *, identity):
-    from alpha_gym.benchmarks.causal_dual_flexiv_tabletop_rearrangement import assets, tamp
+    from alpha_gym.benchmarks.flexiv_rearrange import assets, tamp
     from importlib.metadata import PackageNotFoundError, version
 
     try:
@@ -110,7 +110,7 @@ class T08:
     tool_overrides = _tool_overrides()
 
     def __init__(self, identity, config):
-        from alpha_gym.benchmarks.causal_dual_flexiv_tabletop_rearrangement.world import (
+        from alpha_gym.benchmarks.flexiv_rearrange.world import (
             TabletopRearrangementWorld,
             default_rearrangement_config,
         )
@@ -138,7 +138,7 @@ class T08:
         self._recorder = callback
 
     def reset(self, case):
-        from alpha_gym.benchmarks.causal_dual_flexiv_tabletop_rearrangement import executor, motion_planning, world
+        from alpha_gym.benchmarks.flexiv_rearrange import executor, motion_planning, world
 
         self.close()
         seed = case["seed"]
@@ -299,7 +299,7 @@ class T08:
 
     def _pose_target(self, args):
         from scipy.spatial.transform import Rotation
-        from alpha_gym.benchmarks.causal_dual_flexiv_tabletop_rearrangement.executor import PoseTarget
+        from alpha_gym.benchmarks.flexiv_rearrange.executor import PoseTarget
 
         pose = self.world.robot_state(args["arm"]).ee_pose_wxyz
         position = np.asarray(args["position"], dtype=float)
@@ -383,7 +383,7 @@ class T08:
     def _plan(self, name, args):
         if name == "plan_motion":
             return self.plan_motion("ee_move", args)
-        from alpha_gym.benchmarks.causal_dual_flexiv_tabletop_rearrangement.tamp import (
+        from alpha_gym.benchmarks.flexiv_rearrange.tamp import (
             _pddlstream_checkout,
             schedule_t08,
             solve_t08,

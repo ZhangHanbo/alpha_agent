@@ -24,7 +24,7 @@ def test_t08_profiles_complete_native_goals_and_validate_bundle(alphagym_v2, pro
         "id": "t08-0",
         "suite": "alphagym",
         "split": "development",
-        "task_id": "long_horizon.causal_dual_flexiv_t08_v1",
+        "task_id": "long_horizon.flexiv_rearrange_v1",
         "seed": 0,
     }
     directory = tmp_path / "episode"

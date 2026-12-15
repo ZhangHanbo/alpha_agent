@@ -15,7 +15,7 @@ class _Section:
 class EnvironmentConfig(_Section):
     """AlphaGym environment, registered task and native constructor options."""
 
-    env_id: str = "playground.franka"
+    env_id: str = "dual_franka"
     task: str = "block_transfer"
     options: dict[str, Any] = field(default_factory=lambda: {"control_mode": "cartesian"})
 

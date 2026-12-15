@@ -20,7 +20,7 @@ def test_classic_libero_single_owner_and_duplicate_request(libero_worker_config)
     config = {
         "backend": "alphagym",
         "simulator": {
-            "env_id": "benchmark.libero", "env_task": "libero_spatial/0",
+            "env_id": "libero_classic", "env_task": "libero_spatial/0",
             "runtime_python": libero_worker_config["runtime_python"],
             "source_root": str(root), "allow_dirty": True,
             "source_commit": subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip(),

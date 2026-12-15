@@ -172,7 +172,7 @@ def test_collection_cap_uses_first_qualified_case_and_rejects_held_out(tmp_path,
 
 @pytest.mark.parametrize(
     ("env_id", "test_split"),
-    [("benchmark.robocasa365", "target"), ("benchmark.behavior_1k", "public_test")],
+    [("robocasa365", "target"), ("behavior_1k", "public_test")],
 )
 def test_wrapped_native_test_split_cannot_be_used_for_teacher_training(tmp_path, env_id, test_split):
     config = {"backend": "alphagym", "simulator": {"env_id": env_id}, "recording": "turns"}

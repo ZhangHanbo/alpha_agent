@@ -4,11 +4,18 @@ import numpy as np
 
 ARMS = ("left", "right")
 OVERHEAD = "base_0_rgb"
-ALPHAGYM_REVISION = "d7abbc5803aa47a8ebc10ece09efde90f7059ab1"
-RELAY_TASK = "object_centric.causal_dual_franka_v1"
-COMPOSITION_TASK = "causal_pybullet_dual_franka_composition_v1"
-T08_TASK = "long_horizon.causal_dual_flexiv_t08_v1"
-TASKS = {"relay": RELAY_TASK, "composition": COMPOSITION_TASK, "t08": T08_TASK}
+ALPHAGYM_REVISION = "a79c191b9b063f86c5b446019120f548570d1b6f"
+RELAY_TASK = "object_centric.franka_dual_pnp_v1"
+COMPOSITION_TASK = "franka_dual_pnp_compose"
+T08_TASK = "long_horizon.flexiv_rearrange_v1"
+TASKS = {
+    "relay": RELAY_TASK,
+    "composition": COMPOSITION_TASK,
+    "t08": T08_TASK,
+    "object_centric.causal_dual_franka_v1": RELAY_TASK,
+    "causal_pybullet_dual_franka_composition_v1": COMPOSITION_TASK,
+    "long_horizon.causal_dual_flexiv_t08_v1": T08_TASK,
+}
 SAFE_POSITION = {"left": [-0.46, -0.04, 0.39], "right": [0.46, -0.04, 0.39]}
 
 

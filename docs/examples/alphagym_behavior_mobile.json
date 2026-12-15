@@ -1,7 +1,7 @@
 {
   "backend": "alphagym",
   "simulator": {
-    "env_id": "benchmark.behavior_1k",
+    "env_id": "behavior_1k",
     "env_task": "bringing_water",
     "env_options": {"endpoint": "127.0.0.1:50051"},
     "source_root": "${alphagym_root}",

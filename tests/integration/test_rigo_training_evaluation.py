@@ -20,8 +20,8 @@ from alpha_agent.rigo.app.evaluation import compare_episode_identities, freeze_e
 @pytest.mark.parametrize(
     "backend,simulator",
     [
-        ("libero", {"env_id": "playground.franka", "env_task": "block_transfer"}),
-        ("alphagym", {"env_id": "playground.franka", "task": "relay"}),
+        ("libero", {"env_id": "dual_franka", "env_task": "block_transfer"}),
+        ("alphagym", {"env_id": "dual_franka", "task": "relay"}),
         ("alphagym", {"env_task": "block_transfer"}),
         ("alphagym", {"task": "nonexistent"}),
     ],
@@ -36,7 +36,7 @@ def test_invalid_simulator_selector_fails_before_case_selection_or_execution(tmp
 
 
 def test_catalog_and_launch_agree_on_available_methods_and_partitions():
-    config = {"backend": "alphagym", "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"}}
+    config = {"backend": "alphagym", "simulator": {"env_id": "dual_franka", "env_task": "block_transfer"}}
     assert not catalog.supports_oracle(config)
     assert catalog.supports_oracle({"backend": "alphagym", "simulator": {"task": "relay"}})
     assert not catalog.supports_oracle({"backend": "alphagym", "simulator": {"task": "open_tabletop"}})
@@ -115,12 +115,48 @@ def test_composition_partition_retains_catalog_order_and_native_test_names(monke
     assert cases == [
         {"id": "validation_04", "split": "development", "partition": "development", "native_split": "validation"}
     ]
-    cases = catalog.select_cases(config, "final")
+    cases = [catalog.select_cases(config, split)[0] for split in ("test_visual", "test_id")]
     assert [(case["id"], case["native_split"]) for case in cases] == [
         ("visual_01", "test_visual"),
         ("id_02", "test_id"),
     ]
-    assert all(case["partition"] == "final" for case in cases)
+    assert "final" not in catalog.available_partitions(config)
+    with pytest.raises(ValueError, match="development-only"):
+        catalog.select_cases(config, "final")
+
+
+def test_native_composition_uses_disjoint_protocol_catalog(monkeypatch):
+    def population(python, root, split):
+        return tuple(
+            dict(id=f"{split}-{i}", split=split, instance=i, protocol_id=catalog.COMPOSE_PROTOCOL) for i in range(3)
+        )
+
+    monkeypatch.setattr(catalog, "composition_catalog", population)
+    config = {"backend": "alphagym", "simulator": {"env_id": "dual_franka", "env_task": "composition"}}
+    assert catalog.available_partitions(config) == ["development", "final"]
+    assert not catalog.supports_oracle(config)
+    dev = catalog.select_cases(config, "development", smoke=True)
+    assert [row["id"] for row in dev] == ["dev-0"]
+    final = catalog.select_cases(config, "final")
+    assert [row["id"] for row in final] == ["eval-0", "eval-1", "eval-2"]
+    assert all(row["partition"] == "final" and row["native_split"] == "eval" for row in final)
+    with pytest.raises(ValueError, match="full composition population"):
+        catalog.select_cases(config, "final", selected=["eval-0"])
+    with pytest.raises(ValueError, match="without fault"):
+        catalog.select_cases({**config, "fault_matrix": True}, "final")
+    with pytest.raises(ValueError, match="requires the catalog"):
+        catalog.select_cases({**config, "cases": dev}, "final")
+    with pytest.raises(ValueError, match="development or final"):
+        catalog.select_cases(config, "train")
+
+
+def test_legacy_franka_config_normalizes_before_selection():
+    config = parse_config(
+        {"backend": "alphagym", "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"}},
+        path=Path("legacy.json"),
+    ).execution_dict()
+    assert config["simulator"]["env_id"] == "dual_franka"
+    assert len(catalog.select_cases(config, "development", smoke=True)) == 2
 
 
 def test_frozen_inputs_are_portable_and_separate_evaluation_treatment(tmp_path):

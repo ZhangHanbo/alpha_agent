@@ -56,10 +56,14 @@ class CompositionBackend(FrankaRuntime):
 
     def reset(self, case):
         self.close()
+        if case.get("protocol_id") or case.get("partition", case.get("split")) in {"final", "eval"}:
+            raise ValueError("The privileged composition teacher cannot run the independent evaluation")
         episode = self._make_episode(case["task_id"], replica_index=case.get("replica_index", 0))
         self._episode = episode
         self.env = episode.env
         try:
+            if case.get("partition", case.get("split")) == "train" and episode.plan.split != "train":
+                raise ValueError("Training requires a native training program")
             self.task = episode.targets[0]
             self._donor = None
             self._teacher = CompositionTeacher(self, episode.targets)

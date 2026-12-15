@@ -16,12 +16,34 @@ from .faults import fault_cases_for
 
 TEST_SPLITS = ("test_id", "test_composition", "test_paraphrase", "test_semantic", "test_visual")
 EVALUATION_PARTITIONS = ("train", "development", "final", "validation", *TEST_SPLITS, "pretrain", "target")
-RELAY_TASKS = frozenset({"relay", "object_centric.causal_dual_franka_v1"})
-COMPOSITION_TASKS = frozenset({"composition", "causal_pybullet_dual_franka_composition_v1"})
-T08_TASKS = frozenset({"t08", "long_horizon.causal_dual_flexiv_t08_v1"})
+COMPOSE_PROTOCOL = "franka_dual_pnp_compose/v1"
+ENV_ALIASES = {
+    "playground.franka": "dual_franka",
+    "playground.flexiv": "dual_flexiv",
+    "playground.autolife": "autolife",
+    "benchmark.libero": "libero_classic",
+    "benchmark.libero_pro": "libero_pro",
+    "benchmark.robocasa365": "robocasa365",
+    "benchmark.behavior_1k": "behavior_1k",
+}
+RELAY_TASKS = frozenset({"relay", "object_centric.franka_dual_pnp_v1", "object_centric.causal_dual_franka_v1"})
+COMPOSITION_TASKS = frozenset({"composition", "franka_dual_pnp_compose", "causal_pybullet_dual_franka_composition_v1"})
+T08_TASKS = frozenset({"t08", "long_horizon.flexiv_rearrange_v1", "long_horizon.causal_dual_flexiv_t08_v1"})
 _NATIVE_SPLITS = {"robocasa": {"pretrain", "target"}, "behavior": {"public_test", "train"}}
 _NATIVE_TRAINING = {"robocasa": "pretrain", "behavior": "train"}
-_ENV_BACKENDS = {"benchmark.robocasa365": "robocasa", "benchmark.behavior_1k": "behavior"}
+_ENV_BACKENDS = {"robocasa365": "robocasa", "behavior_1k": "behavior"}
+
+
+def canonical_env(env_id):
+    """Read existing portable configurations while emitting canonical IDs."""
+    return ENV_ALIASES.get(env_id, env_id) if isinstance(env_id, str) else env_id
+
+
+def composition_protocol(simulator):
+    return canonical_env(simulator.get("env_id")) == "dual_franka" and simulator.get("env_task") in {
+        "composition",
+        COMPOSE_PROTOCOL,
+    }
 
 
 def validate_backend_options(config):
@@ -54,7 +76,7 @@ def case_partition(case):
 
 
 def _generated_franka(simulator):
-    return simulator.get("env_id") == "playground.franka" and simulator.get("env_task") == "block_transfer"
+    return canonical_env(simulator.get("env_id")) == "dual_franka" and simulator.get("env_task") == "block_transfer"
 
 
 def available_partitions(config):
@@ -66,12 +88,14 @@ def available_partitions(config):
         return list(dict.fromkeys(case_partition(case) for case in cases))
     simulator = config.get("simulator", {})
     task = simulator.get("task")
+    if composition_protocol(simulator):
+        return ["development", "final"]
     if simulator.get("env_id") and not _generated_franka(simulator):
         raise ConfigError("AlphaGym environment configurations must declare their ordered cases")
     if config["backend"] == "libero" or task in T08_TASKS:
         return ["development"]
     if task in COMPOSITION_TASKS:
-        return ["development", "train", "final", "validation", *TEST_SPLITS]
+        return ["development", "train", "validation", *TEST_SPLITS]
     if config["backend"] == "robocasa":
         return ["development", "pretrain", "target", "final"]
     if config["backend"] == "behavior":
@@ -80,7 +104,7 @@ def available_partitions(config):
 
 
 def native_backend(config):
-    return _ENV_BACKENDS.get(config.get("simulator", {}).get("env_id"), config["backend"])
+    return _ENV_BACKENDS.get(canonical_env(config.get("simulator", {}).get("env_id")), config["backend"])
 
 
 def native_training_split(config):
@@ -88,19 +112,34 @@ def native_training_split(config):
 
 
 @lru_cache(maxsize=16)
-def composition_catalog(runtime_python, source_root):
+def composition_catalog(runtime_python, source_root, split=None):
+    # Catalog discovery runs in the configured simulator Python. No physics or model imports.
     source = """
 import json
-from alpha_gym.benchmarks.causal_dual_franka_composition.plans import build_episode_plans
-print(json.dumps([{"id": plan.task_id, "task_id": plan.task_id, "split": plan.split,
-                   "seed": plan.scene_seed, "replica_index": plan.replica_index, "suite": "alphagym"}
-                  for plan in build_episode_plans(train_replicas=1, eval_replicas=1)]))
+import sys
+import alpha_gym as gym
+
+protocol, split = sys.argv[1:3]
+if split:
+    rows = []
+    for task in gym.list_tasks(protocol, split=split):
+        for instance in gym.list_instances(protocol, task=task, split=split):
+            case = gym.resolve_case(protocol, task=task, instance=instance, split=split)
+            rows.append(dict(id=f"{protocol}/{split}/{task}/{instance}", task_id=task,
+                             seed=case.seed, instance=instance, split=case.split, suite="alphagym",
+                             protocol_id=case.protocol_id, manifest_sha256=case.manifest_sha256))
+else:
+    from alpha_gym.benchmarks.franka_dual_pnp_compose.plans import build_episode_plans
+    rows = [dict(id=p.task_id, task_id=p.task_id, split=p.split, seed=p.scene_seed,
+                 replica_index=p.replica_index, suite="alphagym")
+            for p in build_episode_plans(train_replicas=1, eval_replicas=1)]
+print(json.dumps(rows))
 """
     environment = {**os.environ}
     if source_root:
         environment["PYTHONPATH"] = str(Path(source_root).expanduser().absolute())
     result = subprocess.run(
-        [str(Path(runtime_python).expanduser().absolute()), "-c", source],
+        [str(Path(runtime_python).expanduser().absolute()), "-c", source, COMPOSE_PROTOCOL, split or ""],
         env=environment,
         capture_output=True,
         text=True,
@@ -116,6 +155,17 @@ def _generated(config, partition, smoke, selected):
     backend = config["backend"]
     simulator = config.get("simulator", {})
     task = simulator.get("task")
+    if composition_protocol(simulator):
+        split = {"development": "dev", "final": "eval"}.get(partition)
+        if not split or config.get("fault_matrix"):
+            raise ValueError("Native composition requires development or final without fault injection")
+        cases = composition_catalog(
+            simulator.get("runtime_python", sys.executable), simulator.get("source_root"), split
+        )
+        return [
+            {**row, "native_split": split, "partition": partition}
+            for row in (cases[:1] if smoke and not selected else cases)
+        ]
     if simulator.get("env_id"):
         if _generated_franka(simulator):
             return [
@@ -137,11 +187,7 @@ def _generated(config, partition, smoke, selected):
         ]
     if backend == "alphagym" and task in COMPOSITION_TASKS:
         catalog = composition_catalog(simulator.get("runtime_python", sys.executable), simulator.get("source_root"))
-        native_splits = (
-            {"validation"}
-            if partition == "development"
-            else (set(TEST_SPLITS) if partition == "final" else {partition})
-        )
+        native_splits = {"validation" if partition == "development" else partition}
         cases = [
             {**case, "split": partition, "native_split": case["split"]}
             for case in catalog
@@ -157,7 +203,7 @@ def _generated(config, partition, smoke, selected):
                 "suite": "alphagym",
                 "split": "development",
                 "seed": seed,
-                "task_id": "long_horizon.causal_dual_flexiv_t08_v1",
+                "task_id": "long_horizon.flexiv_rearrange_v1",
             }
             for seed in ((0,) if smoke else (0, 1))
         ]
@@ -195,7 +241,20 @@ def select_cases(config, partition, smoke=False, selected=()):
     validate_backend_options(config)
     if smoke and partition not in {"train", "development"}:
         raise ValueError("Smoke populations are restricted to development or train")
+    simulator = config.get("simulator", {})
+    if partition == "final" and simulator.get("task") in COMPOSITION_TASKS:
+        raise ValueError(
+            "Historical composition is development-only. Use dual_franka with env_task=composition for final"
+        )
+    if composition_protocol(simulator) and partition == "final" and selected:
+        raise ValueError("The independent final evaluation requires the full composition population")
     explicit = "cases" in config
+    if (
+        composition_protocol(simulator)
+        and explicit
+        and (partition == "final" or simulator.get("env_task") == COMPOSE_PROTOCOL)
+    ):
+        raise ValueError("The composition protocol requires the catalog population, not custom cases")
     cases = config["cases"] if explicit else _generated(config, partition, smoke, selected)
     in_partition = _partition_cases(config, cases, partition)
     by_id = {case["id"]: case for case in in_partition}

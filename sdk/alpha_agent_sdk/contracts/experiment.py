@@ -18,7 +18,7 @@ class ExperimentConfig:
     harness: str
     model: str | None = None
     tools: str | dict[str, Any] | None = None
-    environment: str = "playground.franka"
+    environment: str = "dual_franka"
     task: str | None = None
     backend: Literal["native", "studio"] = "native"
     contract: str = HARNESS_V2

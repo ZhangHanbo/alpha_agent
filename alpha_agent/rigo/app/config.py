@@ -9,7 +9,7 @@ from typing import Any
 from ..contracts.config import RigoConfig, from_legacy
 from ..core.errors import ConfigError
 from ..core.jsonio import read_json
-from ..eval.catalog import validate_backend_options
+from ..eval.catalog import canonical_env, validate_backend_options
 
 
 LOCAL_PATHS = frozenset({"runtime_python", "source_root", "config_root", "rpent_root", "asset_root"})
@@ -85,6 +85,7 @@ def resolve_config(
     ):
         simulator.setdefault("allow_dirty", values["alphagym_allow_dirty"])
     if isinstance(simulator, dict) and simulator.get("env_id") and resolved.get("backend") == "alphagym":
+        simulator["env_id"] = canonical_env(simulator["env_id"])
         _environment_identity(simulator, values)
     locate(simulator, LOCAL_PATHS)
     if isinstance(simulator, dict) and isinstance(simulator.get("source_commit"), str):

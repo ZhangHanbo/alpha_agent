@@ -363,7 +363,10 @@ def _definition(config):
 def _tool_settings(config, kind):
     if config.get("tools"):
         return config["tools"]
-    if kind == DEFAULT_HARNESS and config.get("simulator", {}).get("env_id") == "playground.franka":
+    if kind == DEFAULT_HARNESS and config.get("simulator", {}).get("env_id") == "dual_franka":
+        task = config["simulator"].get("env_task")
+        if task in {"composition", "franka_dual_pnp_compose/v1"} or str(task).startswith("composition/"):
+            return {"profile": "perception", "include": ["native_step"]}
         return "matched-arm"
     return DEFAULT_PROFILES[kind]
 

@@ -19,8 +19,8 @@ from alpha_agent.rigo.runtime.tools.bindings import ToolBindings
 
 
 BENCHMARKS = {
-    "benchmark.robocasa365": ("RestockBowls", "pretrain"),
-    "benchmark.behavior_1k": ("bringing_water", "train"),
+    "robocasa365": ("RestockBowls", "pretrain"),
+    "behavior_1k": ("bringing_water", "train"),
 }
 VARIANTS = ("nominal", "blocked-route", "stale-target", "missed-grasp")
 
@@ -44,7 +44,7 @@ def _qualify_case(config, case_id, variants):
         raise ValueError(
             f"Select a nominal development reset for native split {benchmark[1]!r} and task {benchmark[0]!r}"
         )
-    if simulator["env_id"] == "benchmark.behavior_1k" and (case.get("instance"), case.get("seed")) != (0, 0):
+    if simulator["env_id"] == "behavior_1k" and (case.get("instance"), case.get("seed")) != (0, 0):
         raise ValueError("BEHAVIOR qualification uses native train ordinal 0 and seed 0")
     return [
         {

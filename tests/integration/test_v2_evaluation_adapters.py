@@ -196,7 +196,7 @@ def test_native_worker_bridge_uses_existing_session_and_program_admission_barrie
 
     config = {
         "backend": "alphagym",
-        "simulator": {"env_id": "playground.franka", "env_task": "block_transfer"},
+        "simulator": {"env_id": "dual_franka", "env_task": "block_transfer"},
         "harness": {"kind": "cap"},
         "tools": "matched-arm",
         "recording": "off",

@@ -140,11 +140,14 @@ def test_environment_binds_native_constructor_without_reset(monkeypatch):
     from alpha_agent_sdk import environments
 
     make_env = Mock()
-    env_id = "playground.franka"
+    env_id = "dual_franka"
     task = "block_transfer"
     gym = SimpleNamespace(
         list_envs=lambda: [env_id],
         list_tasks=lambda name: [task],
+        list_benchmarks=lambda: ["franka_dual_pnp_compose/v1"],
+        list_instances=lambda name, task: [0, 1],
+        resolve_case=lambda name, task, **opts: (name, task, opts),
         describe=lambda name: {"env_id": name},
         preflight=lambda name, task: {"env_id": name, "task_id": task, "checked": "catalog"},
         make_env=make_env,
@@ -152,6 +155,9 @@ def test_environment_binds_native_constructor_without_reset(monkeypatch):
     monkeypatch.setitem(sys.modules, "alpha_gym", gym)
     assert environments.list_envs() == [env_id]
     assert environments.list_tasks(env_id) == [task]
+    assert environments.list_benchmarks() == ["franka_dual_pnp_compose/v1"]
+    assert environments.list_instances(env_id, task=task) == [0, 1]
+    assert environments.resolve_case(env_id, task=task, instance=1) == (env_id, task, {"instance": 1})
     assert environments.describe(env_id).env_id == env_id
     assert environments.preflight(env_id, task=task).checked == "catalog"
     make_env.assert_not_called()
@@ -159,3 +165,17 @@ def test_environment_binds_native_constructor_without_reset(monkeypatch):
     assert native is make_env.return_value
     native.reset.assert_not_called()
     make_env.assert_called_once_with(env_id, task=task, control_mode="cartesian")
+
+
+def test_offline_legacy_gym_accepts_canonical_sdk_calls(monkeypatch):
+    from types import SimpleNamespace
+    from alpha_agent_sdk import environments
+
+    old = SimpleNamespace(
+        list_envs=lambda: ["playground.franka", "benchmark.libero"],
+        make_env=lambda name, task: (name, task),
+    )
+    monkeypatch.setitem(sys.modules, "alpha_gym", old)
+    assert environments.list_envs() == ["dual_franka", "libero_classic"]
+    assert environments.list_envs(legacy=True) == old.list_envs()
+    assert environments.make("dual_franka", task="block_transfer") == ("playground.franka", "block_transfer")

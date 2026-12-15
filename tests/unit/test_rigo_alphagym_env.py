@@ -54,7 +54,7 @@ class FakeEnv:
 
 
 def test_frozen_instruction_does_not_change_observed_reset_witness():
-    backend = AlphaGymEnvBackend(lambda *_args, **_kwargs: FakeEnv(), "benchmark.libero_pro", "spatial/0", {}, {})
+    backend = AlphaGymEnvBackend(lambda *_args, **_kwargs: FakeEnv(), "libero_pro", "spatial/0", {}, {})
     original = backend.reset({"seed": 0})
     identity = reset_provenance(backend.case_identity)
     selected = backend.reset({"seed": 0, "instruction": "Frozen alternative wording."})
@@ -64,16 +64,14 @@ def test_frozen_instruction_does_not_change_observed_reset_witness():
 
 
 def test_bridge_routes_one_guarded_native_tick_and_keeps_native_score():
-    assert backend_module({"backend": "alphagym", "simulator": {"env_id": "benchmark.robocasa365"}}).endswith(
-        ".alphagym_env"
-    )
+    assert backend_module({"backend": "alphagym", "simulator": {"env_id": "robocasa365"}}).endswith(".alphagym_env")
     native = FakeEnv()
 
     def make(env_id, *, task, split):
-        assert (env_id, task, split) == ("benchmark.robocasa365", "OpenDrawer", "pretrain")
+        assert (env_id, task, split) == ("robocasa365", "OpenDrawer", "pretrain")
         return native
 
-    backend = AlphaGymEnvBackend(make, "benchmark.robocasa365", None, {}, {})
+    backend = AlphaGymEnvBackend(make, "robocasa365", None, {}, {})
     observation = backend.reset({"task_id": "OpenDrawer", "native_split": "pretrain", "seed": 3})
     assert observation["proprio"].tolist() == [0, 0]
     assert observation["cameras"]["head"]["frame"] == "base"
@@ -124,7 +122,7 @@ def test_native_step_error_preserves_unknown_execution_outcome():
             raise ValueError("lost simulator reply")
 
     native = LostReplyEnv()
-    backend = AlphaGymEnvBackend(lambda *_args, **_kwargs: native, "benchmark.libero_pro", "spatial/0", {}, {})
+    backend = AlphaGymEnvBackend(lambda *_args, **_kwargs: native, "libero_pro", "spatial/0", {}, {})
     backend.reset({"seed": 0})
     with pytest.raises(ValueError, match="lost simulator reply"):
         backend.execute("native_step", {"action": [0, 0]}, max_controls=1)
@@ -148,7 +146,7 @@ def test_pddlstream_geometry_is_train_only_and_planning_does_not_step():
         return {"feasible": False, "reason": "no_certified_candidate"}
 
     backend = AlphaGymEnvBackend(
-        lambda *_args, **_kwargs: native, "playground.franka", "block_transfer", {}, {}, task_planner=plan
+        lambda *_args, **_kwargs: native, "dual_franka", "block_transfer", {}, {}, task_planner=plan
     )
     with pytest.raises(ValueError, match="only on training cases"):
         backend.reset({"split": "development"})
@@ -193,7 +191,7 @@ def test_cartesian_motion_maintains_commanded_gripper_width_against_contact():
     native = FrankaEnv()
     backend = AlphaGymEnvBackend(
         lambda *_args, **_kwargs: native,
-        "playground.franka",
+        "dual_franka",
         "free_play",
         {},
         {},
@@ -224,3 +222,54 @@ def test_cartesian_motion_maintains_commanded_gripper_width_against_contact():
     assert lift()["status"] == "ok"
     np.testing.assert_array_equal(native.actions[-1][6::7], [0.035, 0.08])
     assert max(np.linalg.norm(action[:3]) for action in native.actions) == pytest.approx(0.008)
+
+
+def test_native_composition_binds_contract_and_rejects_relabeling_before_reset():
+    protocol = "franka_dual_pnp_compose/v1"
+    case = dict(
+        task_id="composition/dev_alpha",
+        instance=1,
+        split="dev",
+        seed=11,
+        protocol_id=protocol,
+        manifest_sha256="e" * 64,
+    )
+    resolved = SimpleNamespace(**case)
+    info = {**case, "replica_index": 1, "success": False}
+    native = FakeEnv()
+    native.action_spec = SimpleNamespace(
+        contract="dual_franka_joint_position_width_force_v1", shape=(18,), frame="joint"
+    )
+    native.reset = lambda: (native.observation(), info)
+    opened = []
+
+    def resolve(name, **kwargs):
+        assert name == protocol
+        assert kwargs == {"task": case["task_id"], "split": "dev", "seed": 11, "instance": 1}
+        return resolved
+
+    def factory(item):
+        opened.append(item)
+        return native
+
+    backend = AlphaGymEnvBackend(factory, "dual_franka", "composition", {}, {}, resolve_case=resolve)
+    row = {**case, "partition": "development"}
+    for override in (
+        dict(partition="train"),
+        dict(instruction="override"),
+        dict(partition="final"),
+        dict(manifest_sha256="stale"),
+        dict(replica_index=2),
+    ):
+        with pytest.raises(ValueError):
+            backend.reset({**row, **override})
+    assert not opened
+    backend.reset(row)
+    assert opened == [resolved]
+    assert backend.capabilities == {"native_step"}
+    assert backend.case_identity["instance"] == 1
+    assert backend.case_identity["manifest_sha256"] == case["manifest_sha256"]
+    info["seed"] = 22
+    with pytest.raises(ValueError, match="reset differs"):
+        backend.reset(row)
+    assert backend._env is None

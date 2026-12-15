@@ -69,7 +69,7 @@ def build(config):
         raise ValueError(f"Unknown Rigo AlphaGym task {task!r}")
     if task == COMPOSITION_TASK:
         try:
-            from alpha_gym.benchmarks.causal_dual_franka_composition import make_composition_episode
+            from alpha_gym.benchmarks.franka_dual_pnp_compose import make_composition_episode
         except ImportError as error:
             raise ValueError("The AlphaGym source pin lacks native composition episode scoring") from error
         from .composition import CompositionBackend

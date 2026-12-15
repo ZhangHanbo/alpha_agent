@@ -1,0 +1,11 @@
+{
+  "config_version": 1,
+  "backend": "alphagym",
+  "simulator": {
+    "env_id": "dual_franka",
+    "env_task": "franka_dual_pnp_compose/v1"
+  },
+  "tools": {"profile": "perception", "include": ["native_step"], "disable_providers": ["sam3"]},
+  "runtime": {"max_calls": 20000, "max_controls": 20000, "max_controls_per_call": 1, "max_wall_s": 14400},
+  "recording": "turns"
+}

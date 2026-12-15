@@ -14,14 +14,14 @@ class OpenTabletopBackend(FrankaRuntime):
         super().__init__(identity, skills=CompositionSkills)
 
     def reset(self, case):
-        from alpha_gym.benchmarks.causal_dual_franka import CausalDualFrankaEnv
-        from alpha_gym.benchmarks.causal_dual_franka_composition.rollout import composition_sim_config
-        from alpha_gym.benchmarks.causal_dual_franka_composition.scene import make_composition_scene
+        from alpha_gym.benchmarks.franka_dual_pnp import FrankaDualPnPEnv
+        from alpha_gym.benchmarks.franka_dual_pnp_compose.rollout import composition_sim_config
+        from alpha_gym.benchmarks.franka_dual_pnp_compose.scene import make_composition_scene
 
         case = parse_open_case(case)
         self.close()
         scene = make_composition_scene(case["seed"], domain="id")
-        self.env = CausalDualFrankaEnv(scene=scene.runtime_scene, config=composition_sim_config())
+        self.env = FrankaDualPnPEnv(scene=scene.runtime_scene, config=composition_sim_config())
         try:
             self.env.reset()
             if self.env.supervisor.collision_findings():
