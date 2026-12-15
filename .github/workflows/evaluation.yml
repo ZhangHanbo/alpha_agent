@@ -1,0 +1,68 @@
+name: Alpha evaluation integration
+on:
+  workflow_dispatch:
+    inputs:
+      gym:
+        description: AlphaGym 1.0 checkout SHA
+        required: true
+      studio:
+        description: CAP Studio checkout SHA
+        required: true
+      policy:
+        description: HIVE checkout SHA
+        required: true
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: alpha_agent
+          persist-credentials: false
+      - name: Require immutable revisions
+        env:
+          GYM: ${{ inputs.gym }}
+          CAP: ${{ inputs.studio }}
+          HIVE: ${{ inputs.policy }}
+        run: |
+          for ref in "$GYM" "$CAP" "$HIVE"; do [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || exit 1; done
+      - uses: actions/checkout@v4
+        with:
+          repository: ZhangHanbo/alpha_gym
+          ref: ${{ inputs.gym }}
+          path: alpha_gym
+          persist-credentials: false
+          token: ${{ secrets.RIGO_COMPONENTS_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: wenbin08/agentic-on-liberopro
+          ref: ${{ inputs.studio }}
+          path: agentic-on-liberopro
+          persist-credentials: false
+          token: ${{ secrets.RIGO_COMPONENTS_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ZhangHanbo/alpha_policy
+          ref: ${{ inputs.policy }}
+          path: alpha_policy
+          persist-credentials: false
+          token: ${{ secrets.RIGO_COMPONENTS_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Physical-Intelligence/openpi
+          ref: 215abfb217dbac7d5f1273282331b9b1866c0479
+          path: alpha_policy/third_party/openpi
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.11'
+      - name: Verify SDK, worker, HIVE and Studio without skipping checks
+        run: |
+          export CAP_STUDIO_ROOT="$PWD/agentic-on-liberopro"
+          export PYTHONPATH="$PWD/alpha_agent:$PWD/alpha_agent/sdk:$PWD/alpha_gym:$CAP_STUDIO_ROOT/src:$PWD/alpha_policy:$PWD/alpha_policy/third_party/openpi/packages/openpi-client/src"
+          uv run --project "$CAP_STUDIO_ROOT/apps/sim-replay" --locked \
+            --with 'pybullet==3.2.7' --with 'numpy==1.26.4' --with 'websockets>=15' --with 'msgpack>=1' \
+            bash alpha_agent/scripts/check_portable.sh

@@ -11,7 +11,9 @@ from ...app.remote_models import ModelProfiles
 
 
 def register(commands):
-    doctor = commands.add_parser("doctor", help="Check a simulation profile offline or observe an existing real.yam attachment")
+    doctor = commands.add_parser(
+        "doctor", help="Check a simulation profile offline or observe an existing real.yam attachment"
+    )
     doctor.add_argument("--config", type=Path, help="Check a single simulator preset")
     doctor.add_argument("--output", type=Path, help="Save a station doctor report")
     doctor.set_defaults(handler=diagnose)
@@ -48,6 +50,7 @@ def manage(args):
 def diagnose(args):
     if args.config and json.loads(args.config.expanduser().read_text()).get("backend") == "real.yam":
         from .deployment import observe
+
         return observe(args)
     with ModelProfiles(args.local) as models:
         catalog = LaunchCatalog([args.config] if args.config else (), args.local, models=models)

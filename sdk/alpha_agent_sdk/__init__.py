@@ -80,10 +80,14 @@ from .contracts import (
     HarnessV2,
     PreparingHarnessV2,
 )
+from .contracts.tool_plugin import ToolAction, ToolContext, ToolPlugin
 from .plugins import CONTRACT, Adapter, DecisionPlugin, Harness, ModelAdapter, propose
 
 __version__ = "1.2.0"
 __all__ = [
+    "ToolAction",
+    "ToolContext",
+    "ToolPlugin",
     "BUNDLE_VERSION",
     "CONTRACT_VERSION",
     "EVENT_VERSION",

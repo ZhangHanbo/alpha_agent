@@ -71,7 +71,7 @@ class Episode:
         self.cancelled = cancelled or (lambda: False)
         self.backend_factory = backend_factory
         self.backend: Simulator | None = None
-        self.tools = tools
+        self.tools = tools.for_trial() if hasattr(tools, "for_trial") else tools
         preparation = config.get("task_preparation") or {}
         provenance = preparation.get("provenance") or {}
         self.preparation_resets = frozenset(preparation.get("reset_digests") or provenance.get("reset_digests") or ())
@@ -285,6 +285,8 @@ class Episode:
             {key: record[key] for key in ("request_id", "name", "status", "reason", "verification")}
             for record in list(self.recovery.pending.values())[-8:]
         ]
+        if hasattr(self.tools, "dispatch"):
+            view["tools"] = self.tools.specs
         return {**view, "budgets": self.budget(), "episode_finished": self.finished, "recovery_causes": causes}
 
     def call(self, key, name, args, observation_id, kwargs):
@@ -296,7 +298,11 @@ class Episode:
         self.row["calls"] += 1
         if not self.in_program and name not in self.read_tools:
             self.direct_action = True
-        raw = self._worker().call(name, deepcopy(args), observation_id=observation_id, **kwargs)
+        dispatch = getattr(self.tools, "dispatch", None)
+        if dispatch:
+            raw = dispatch(self._worker(), name, deepcopy(args), observation_id, self.budget(), kwargs)
+        else:
+            raw = self._worker().call(name, deepcopy(args), observation_id=observation_id, **kwargs)
         self.trial.setdefault("videos", []).extend(raw.get("receipt", raw).get("videos", []))
         reply = public(raw)
         receipt = dict(reply.get("receipt", reply))
@@ -316,11 +322,15 @@ class Episode:
             "step": self.step,
             "elapsed_s": monotonic() - started,
         }
+        if dispatch:
+            entry["receipt"] = public(receipt)
         self._annotate_tool(entry, receipt)
         self.trial["tools"].append(entry)
         self.event("tool.completed", entry)
         self.recovery.observe(entry, started)
         body = reply if "receipt" in reply else self._worker().observe()
+        if dispatch:
+            body = {**body, "tools": self.tools.specs}
         return {**public(body), "receipt": receipt, "budgets": self.budget(), "episode_finished": self.finished}
 
     def _annotate_tool(self, entry, receipt):
@@ -513,13 +523,13 @@ class Episode:
         ):
             serialize = getattr(identity, "to_dict", None)
             self.row["model_digest"] = fingerprint(serialize() if callable(serialize) else dict(identity))
-        elif model is None and self.initial:
+        elif model is None and (self.initial or not self.spec.get("requires_model", True)):
             # A frozen execution can explicitly have no inference dependency.
             self.row["model_digest"] = fingerprint({"inference": "disabled"})
         self.new_trial()
         result = self._run_harness(harness)(
             self.port,
-            self.model,
+            self.model if model is not None else None,
             self.tools,
             artifact=self.initial,
             experience=deepcopy(experience),

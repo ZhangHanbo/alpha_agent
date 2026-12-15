@@ -41,6 +41,20 @@ def _handle(operation):
 
 
 _GUIDES = {
+    "hive_pi05_libero": Guide(
+        "调用 HIVE 的 LIBERO 策略，执行受限动作前缀。",
+        dict(subgoal="Reach the bowl", max_controls=5),
+        ("Normalized 7D world action", "世界坐标系归一化七维动作"),
+        ("Pinned HIVE service for Classic LIBERO", "已固定身份的 Classic LIBERO 推理服务"),
+        ("Check executed prefix and refresh the observation.", "核对实际执行长度并刷新观测。"),
+    ),
+    "hive_franka": Guide(
+        "在原生 Franka 评测中按步返回策略动作。",
+        {},
+        ("Joint space, radians and metres", "关节空间，弧度及米"),
+        ("Pinned HIVE step service", "已固定身份的 HIVE 单步服务"),
+        ("Check the evaluator journal.", "核对原生评测记录。"),
+    ),
     "focus_view": Guide(
         "优先展示指定相机的画面。",
         dict(camera="base_0_rgb"),

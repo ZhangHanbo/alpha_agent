@@ -10,9 +10,22 @@ def main(argv=None, *, debug=False, prog="alpha-agent rigo"):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--local", type=Path, help="Resolve simulator paths using this local Rigo config")
     commands = parser.add_subparsers(dest="command", required=True)
-    from . import model_serve
+    from . import model_serve, configuration
 
-    for module in (run, ops, train, deployment, external, console, bundle, play, model_serve, household, plugins):
+    for module in (
+        configuration,
+        run,
+        ops,
+        train,
+        deployment,
+        external,
+        console,
+        bundle,
+        play,
+        model_serve,
+        household,
+        plugins,
+    ):
         module.register(commands)
     args = parser.parse_args(argv)
     args.debug = debug

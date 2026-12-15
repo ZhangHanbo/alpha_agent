@@ -1,7 +1,6 @@
 """Only explicitly authorized, installed Python methods run in the host process."""
 
-from importlib.metadata import entry_points
-import os
+from alpha_agent_sdk.host.extensions import trusted
 
 from alpha_agent_sdk.harness import HarnessRegistry
 
@@ -11,21 +10,12 @@ def factories(registry=None):
     from .adapters import builtin_factories
 
     result = dict(builtin_factories())
-    allowed = {s.strip() for s in os.environ.get("RIGO_TRUSTED_HARNESSES_V3", "").split(",") if s.strip()}
-    trusted = HarnessRegistry()
-    if allowed:
-        for ep in entry_points(group="rigo.harness.v3"):
-            if ep.name not in allowed:
-                continue
-            if ep.name in result:
-                raise ValueError(f"Cannot replace an installed harness: {ep.name}")
-            spec = trusted.register(ep.load())
-            if spec.name != ep.name or spec.name not in trusted.v3_factories():
-                raise ValueError(f"Invalid V3 registration: {ep.name}")
-        missing = allowed - trusted.v3_factories().keys()
-        if missing:
-            raise ValueError(f"Missing registered V3 methods: {sorted(missing)}")
-        result.update(trusted.v3_factories())
+    registered = HarnessRegistry()
+    for name, factory in trusted("rigo.harness.v3", "RIGO_TRUSTED_HARNESSES_V3", result).items():
+        spec = registered.register(factory)
+        if spec.name != name or name not in registered.v3_factories():
+            raise ValueError(f"Invalid V3 registration: {name}")
+    result.update(registered.v3_factories())
     if registry is not None:
         extra = registry.v3_factories()
         if result.keys() & extra.keys():

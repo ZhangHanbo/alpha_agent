@@ -22,7 +22,7 @@ def test_resolve_without_worker_or_model(tmp_path, monkeypatch):
     assert plan.components["tools"].capabilities == ["focus_view", "project_target", "ee_move", "gripper_set"]
     assert any("commercial-vlm" in b for b in plan.blockers)
     assert not host.doctor(RunConfig()).ready
-    assert len(host.registry.tools()) == 20
+    assert len(host.registry.tools()) == 22
     assert host.registry.models() == []
     assert list(tmp_path.iterdir()) == [local]
 

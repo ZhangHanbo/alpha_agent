@@ -17,7 +17,7 @@ from ...app.preview import preview_batch, preview_episode
 from ...app.readiness import check_worker
 from ...app.remote_models import ModelProfiles
 from ...core.digest import fingerprint
-from ...core.jsonio import read_json, write_new_json
+from ...core.jsonio import read_config, read_json, write_new_json
 from ...runtime.tools.bindings import canonical_profile
 from ...runtime.tools.definitions import REGISTRY, resolve
 from .episode import manual, result_fields
@@ -27,7 +27,7 @@ def _load(source):
     if isinstance(source, dict):
         return deepcopy(source), Path.cwd() / "experiment.json"
     path = Path(source).expanduser().absolute()
-    return read_json(path), path
+    return read_config(path), path
 
 
 def _config(raw, path, local):
@@ -62,14 +62,19 @@ def _identities(config, local, kind):
     profile = local_values.get(profiles, {}).get(name, {})
     tools = canonical_profile(config.get("tools", "manipulation"))
     native = set(REGISTRY)
-    if environment == "dual_franka":
-        native = {"native_step"}
-        if simulator.get("env_task") in {None, "block_transfer", "free_play"} and (
-            simulator.get("env_options", {}).get("control_mode", "cartesian") == "cartesian"
-        ):
-            native.update(("ee_move", "gripper_set", "plan_motion"))
-        if simulator.get("pddlstream"):
-            native.add("plan_task")
+    if simulator.get("env_id"):
+        from ...backends.alphagym_env import capabilities_for
+
+        native = set(
+            capabilities_for(
+                environment,
+                simulator.get("env_task"),
+                simulator.get("env_options", {}),
+                planner=bool(simulator.get("pddlstream")),
+                mobile=bool(simulator.get("mobile_household")),
+                learned=bool(simulator.get("hive_pi")),
+            )
+        )
     selection = resolve(tools, native)
     aliases = config.get("tools", {})
     label = aliases if isinstance(aliases, str) else aliases.get("profile", tools.get("profile"))

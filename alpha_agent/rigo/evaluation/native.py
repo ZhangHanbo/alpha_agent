@@ -24,7 +24,7 @@ def _bindings(config, specs, digest):
     harness = config.get("harness")
     kind = harness.get("kind") if isinstance(harness, Mapping) else harness
     overrides = {}
-    if kind in {"rax", "rax-online"}:
+    if kind in {"rax", "rax-online"} and "explicit_toolset" not in config:
         overrides.update(rax.TOOL_BINDINGS.get(settings.get("profile", ""), {}))
     overrides.update(settings.get("bindings", {}))
     return ToolBindings(specs, overrides, profile_digest=digest)
@@ -55,6 +55,7 @@ class NativeBackend:
         self.tools = tools
         self.root = Path(directory)
         self.frame_sink = frame_sink
+        self.public_tools = tools
         self.stack = ExitStack()
         self.hosted = None
         self.remaining_budget = {}
@@ -131,7 +132,7 @@ class NativeBackend:
         # Calls route through the outer port for request de-duplication and episode-wide budgets.
         outcome = program.run_program(
             self.public,
-            self.tools,
+            self.public_tools,
             artifact["program"],
             entrypoint=artifact.get("entrypoint", "script"),
             timeout=min(120, self.remaining_budget["wall_s"]),

@@ -225,7 +225,7 @@ class StudioClient:
 
     @staticmethod
     def _config(config):
-        if isinstance(config, (str, Path)):
+        if isinstance(config, str | Path):
             config = json.loads(Path(config).read_text(encoding="utf-8"))
         data = config.to_dict() if hasattr(config, "to_dict") else dict(config)
         # This client already owns its loopback origin. A portable config cannot redirect it.

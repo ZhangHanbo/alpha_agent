@@ -1,7 +1,7 @@
 """Built-in v2 workflows. All program starts and native actions cross the episode port."""
 
 from contextlib import nullcontext
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from types import SimpleNamespace
 
 from alpha_agent_sdk import HarnessSpec
@@ -182,34 +182,72 @@ class _AgenticLibero:
         return run_agentic(episode, model, tools, experience or {}, settings or {})
 
 
-_BUILTINS = {
-    "cap": ("CaP", _CaP),
-    "capx": ("CaP-X", _CaPX),
-    "aspire": ("ASPIRE", _Aspire),
-    "rax": ("RAX", _Rax),
-    "rax-online": ("RAX online (Rigo research)", _OnlineRax),
-    "rpent": ("RPent (Rigo planner bridge)", RPent),
-    "sym-ex": ("Sym-Ex", _SymEx),
-    "agentic_libero": ("Agentic Libero", _AgenticLibero),
+@dataclass(frozen=True)
+class MethodInfo:
+    label: str
+    factory: type
+    workflow: str
+    accepts_artifact: bool
+    requires_model: bool
+
+    @property
+    def requires_program(self):
+        return issubclass(self.factory, _Code)
+
+
+# One reviewed method catalog. V3 adds lifecycle settings to these algorithm facts.
+METHODS = {
+    _CaP.spec.name: MethodInfo(
+        "CaP", _CaP, "Generate once or execute a frozen program", accepts_artifact=True, requires_model=True
+    ),
+    _CaPX.spec.name: MethodInfo(
+        "CaP-X", _CaPX, "Revise from public feedback in the current trial", accepts_artifact=True, requires_model=True
+    ),
+    _Aspire.spec.name: MethodInfo(
+        "ASPIRE",
+        _Aspire,
+        "Task-specific repair and independent verification, then frozen scoring",
+        accepts_artifact=True,
+        requires_model=True,
+    ),
+    _Rax.spec.name: MethodInfo(
+        "RAX",
+        _Rax,
+        "RAX frozen-controller subset: task-specific exploration, compilation and rehearsal, then frozen scoring",
+        accepts_artifact=True,
+        requires_model=True,
+    ),
+    _OnlineRax.spec.name: MethodInfo(
+        "RAX online (Rigo research)",
+        _OnlineRax,
+        "Decide on each scoring observation with the Rigo RAX exploration loop",
+        accepts_artifact=False,
+        requires_model=True,
+    ),
+    RPent.spec.name: MethodInfo(
+        "RPent (Rigo planner bridge)",
+        RPent,
+        "RPent-style API planner using the Rigo model and tool ports in simulation",
+        accepts_artifact=False,
+        requires_model=True,
+    ),
+    _SymEx.spec.name: MethodInfo(
+        "Sym-Ex", _SymEx, "Execute an independently approved frozen policy", accepts_artifact=True, requires_model=False
+    ),
+    _AgenticLibero.spec.name: MethodInfo(
+        "Agentic Libero",
+        _AgenticLibero,
+        "Online decisions and executable skill revision",
+        accepts_artifact=False,
+        requires_model=True,
+    ),
 }
 
 
 def make_harness(name: str):
-    if name not in _BUILTINS:
+    if name not in METHODS:
         raise ValueError(f"Unknown built-in harness {name!r}")
-    return _BUILTINS[name][1]()
-
-
-_WORKFLOWS = {
-    "cap": "Generate once or execute a frozen program",
-    "capx": "Revise from public feedback in the current trial",
-    "aspire": "Task-specific repair and independent verification, then frozen scoring",
-    "rax": "RAX frozen-controller subset: task-specific exploration, compilation and rehearsal, then frozen scoring",
-    "rax-online": "Decide on each scoring observation with the Rigo RAX exploration loop",
-    "rpent": "RPent-style API planner using the Rigo model and tool ports in simulation",
-    "sym-ex": "Execute an independently approved frozen policy",
-    "agentic_libero": "Online decisions and executable skill revision",
-}
+    return METHODS[name].factory()
 
 
 def list_harnesses():
@@ -218,7 +256,7 @@ def list_harnesses():
         {
             **asdict(cls.spec),
             "id": name,
-            "label": label,
+            "label": info.label,
             "target_task_debugging": name in TARGET_TASK_METHODS,
             "frozen_scoring": cls.requires_artifact,
             "debugging_scope": (
@@ -228,12 +266,13 @@ def list_harnesses():
                 if cls.spec.supports_debugging
                 else "none"
             ),
-            "workflow": _WORKFLOWS[name],
+            "workflow": info.workflow,
             "requires_artifact": cls.requires_artifact,
             "requires_images": cls.requires_images,
             "environments": ["libero-pro"] if name == "sym-ex" else ["libero-pro", "robocasa"],
         }
-        for name, (label, cls) in _BUILTINS.items()
+        for name, info in METHODS.items()
+        for cls in (info.factory,)
     ]
 
 

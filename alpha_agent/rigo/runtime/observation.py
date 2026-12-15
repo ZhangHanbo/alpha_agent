@@ -13,7 +13,19 @@ def copy_observation(raw, revision, focus, *, trial_id=None):
         cameras[name] = {
             key: value.copy() if isinstance(value, np.ndarray) else value
             for key, value in source.items()
-            if key in {"rgb", "depth", "intrinsics", "camera_to_world", "frame", "timestamp_s", "age_ms", "sequence", "missing", "stale"}
+            if key
+            in {
+                "rgb",
+                "depth",
+                "intrinsics",
+                "camera_to_world",
+                "frame",
+                "timestamp_s",
+                "age_ms",
+                "sequence",
+                "missing",
+                "stale",
+            }
         }
     if focus is not None and focus in cameras:
         cameras = {focus: cameras[focus], **{name: camera for name, camera in cameras.items() if name != focus}}

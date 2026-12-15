@@ -47,10 +47,15 @@ def _read_init_states(suite, task_id):
     import torch
 
     # The pinned benchmark serializes NumPy arrays inside its PyTorch files.
-    with torch.serialization.safe_globals([
-        np.ndarray, np.dtype, np.core.multiarray._reconstruct, type(np.dtype(np.float32)),
-        type(np.dtype(np.float64)),
-    ]):
+    with torch.serialization.safe_globals(
+        [
+            np.ndarray,
+            np.dtype,
+            np.core.multiarray._reconstruct,
+            type(np.dtype(np.float32)),
+            type(np.dtype(np.float64)),
+        ]
+    ):
         return suite.get_task_init_states(task_id)
 
 
@@ -64,7 +69,8 @@ def _hive_settings(value):
     metadata = value["expected_metadata"]
     checkpoint = metadata.get("checkpoint_sha256") if isinstance(metadata, dict) else None
     if (
-        not isinstance(checkpoint, str) or re.fullmatch(r"[0-9a-f]{64}", checkpoint) is None
+        not isinstance(checkpoint, str)
+        or re.fullmatch(r"[0-9a-f]{64}", checkpoint) is None
         or metadata.get("action_contract") != _HIVE_ACTION_CONTRACT
     ):
         raise ValueError("HIVE requires the expected checkpoint SHA-256 and LIBERO normalized delta-7 metadata")
@@ -76,8 +82,11 @@ def _hive_settings(value):
     if type(speed) not in {int, float} or not 0 < speed <= 1.0 or chunk > 5:
         raise ValueError("HIVE learned motion requires a valid speed and chunk bound")
     return {
-        "endpoint": value["endpoint"], "expected_metadata": dict(metadata),
-        "max_speed_mps": float(speed), "protocol": protocol, "max_chunk_controls": chunk,
+        "endpoint": value["endpoint"],
+        "expected_metadata": dict(metadata),
+        "max_speed_mps": float(speed),
+        "protocol": protocol,
+        "max_chunk_controls": chunk,
     }
 
 
@@ -127,9 +136,14 @@ def build(config):
     if size > 512:
         raise ValueError("LIBERO image size cannot exceed 512")
     identity = {
-        "commit": revision, "mujoco": version("mujoco"), "robosuite": version("robosuite"),
-        "torch": version("torch"), "numpy": np.__version__, "scipy": version("scipy"),
-        "image_size": size, "camera_convention": "opencv",
+        "commit": revision,
+        "mujoco": version("mujoco"),
+        "robosuite": version("robosuite"),
+        "torch": version("torch"),
+        "numpy": np.__version__,
+        "scipy": version("scipy"),
+        "image_size": size,
+        "camera_convention": "opencv",
     }
     if hive is not None:
         if size != expected_size:
@@ -141,8 +155,14 @@ def build(config):
 
 class LiberoBackend:
     capabilities = frozenset({"ee_move", "gripper_set"})
-    embodiment = {"name": "libero-panda", "arms": ["arm"], "frames": ["world"], "control_hz": 20,
-                  "gripper_width_m": [0.0, _OPEN_WIDTH_M], "cameras": list(CAMERAS)}
+    embodiment = {
+        "name": "libero-panda",
+        "arms": ["arm"],
+        "frames": ["world"],
+        "control_hz": 20,
+        "gripper_width_m": [0.0, _OPEN_WIDTH_M],
+        "cameras": list(CAMERAS),
+    }
 
     def __init__(self, identity, *, image_size, hive_pi=None):
         self.identity = identity
@@ -157,10 +177,13 @@ class LiberoBackend:
         if hive_pi is not None:
             from ..runtime.tools.providers.hive_pi import LocalWebsocketPolicy
 
-            self._hive_policy = LocalWebsocketPolicy(hive_pi["endpoint"], expected_metadata=hive_pi["expected_metadata"])
+            self._hive_policy = LocalWebsocketPolicy(
+                hive_pi["endpoint"], expected_metadata=hive_pi["expected_metadata"]
+            )
             self.capabilities = self.capabilities | {"vla_act"}
             self.identity = {
-                **identity, "hive_pi": {key: value for key, value in hive_pi.items() if key != "endpoint"},
+                **identity,
+                "hive_pi": {key: value for key, value in hive_pi.items() if key != "endpoint"},
             }
 
     def reset(self, case):
@@ -183,8 +206,12 @@ class LiberoBackend:
         bddl = Path(get_libero_path("bddl_files")) / task.problem_folder / task.bddl_file
         self.close()
         self.env = OffScreenRenderEnv(
-            bddl_file_name=str(bddl), camera_names=list(CAMERAS), camera_depths=True,
-            camera_heights=self.image_size, camera_widths=self.image_size, hard_reset=False,
+            bddl_file_name=str(bddl),
+            camera_names=list(CAMERAS),
+            camera_depths=True,
+            camera_heights=self.image_size,
+            camera_widths=self.image_size,
+            hard_reset=False,
             horizon=HORIZONS[suite_name] + _SETTLE_STEPS,
         )
         try:
@@ -206,7 +233,10 @@ class LiberoBackend:
                 if done or self.env.check_success():
                     raise RuntimeError("LIBERO terminated during initial settling")
             self.case_identity = {
-                "suite": suite_name, "task_id": task_id, "initial_state_index": index, "seed": seed,
+                "suite": suite_name,
+                "task_id": task_id,
+                "initial_state_index": index,
+                "seed": seed,
                 "bddl_sha256": sha256(bddl.read_bytes()).hexdigest(),
                 "initial_state_sha256": sha256(initial_state.astype("<f8", copy=False).tobytes()).hexdigest(),
             }
@@ -227,8 +257,11 @@ class LiberoBackend:
 
     def _pose_evidence(self):
         position, xyzw = self._pose()
-        return {"ee_pose_wxyz": np.r_[position, xyzw[3], xyzw[:3]].tolist(),
-                "gripper_width_m": self._gripper_width(), "frame": "world"}
+        return {
+            "ee_pose_wxyz": np.r_[position, xyzw[3], xyzw[:3]].tolist(),
+            "gripper_width_m": self._gripper_width(),
+            "frame": "world",
+        }
 
     def set_recorder(self, recorder):
         self._recorder = recorder
@@ -239,8 +272,11 @@ class LiberoBackend:
     def _record_tick(self, action=None):
         if self._recorder is None:
             return
-        robot = {**self._pose_evidence(), "qpos": self.env.robots[0]._joint_positions,
-                 "bilateral_contact": self._bilateral_contact()}
+        robot = {
+            **self._pose_evidence(),
+            "qpos": self.env.robots[0]._joint_positions,
+            "bilateral_contact": self._bilateral_contact(),
+        }
         if action is not None:
             robot["controller_action"] = action
         sim = self.env.sim.data
@@ -249,18 +285,22 @@ class LiberoBackend:
             for name, index in self.env.env.obj_body_id.items()
         }
         self._recorder(
-            self._controls, self._controls / self.embodiment["control_hz"], {"arm": robot}, objects,
+            self._controls,
+            self._controls / self.embodiment["control_hz"],
+            {"arm": robot},
+            objects,
             lambda: {camera: self._raw[f"{camera}_image"] for camera in CAMERAS},
         )
 
     def _bilateral_contact(self):
         sim = self.env.sim
         gripper = self.env.robots[0].gripper
-        pads = [set(map(sim.model.geom_name2id, gripper.important_geoms[f"{side}_fingerpad"]))
-                for side in ("left", "right")]
+        pads = [
+            set(map(sim.model.geom_name2id, gripper.important_geoms[f"{side}_fingerpad"])) for side in ("left", "right")
+        ]
         touched = [set(), set()]
         gripper_geoms = set(map(sim.model.geom_name2id, gripper.contact_geoms))
-        for contact in sim.data.contact[:sim.data.ncon]:
+        for contact in sim.data.contact[: sim.data.ncon]:
             for pad_ids, other_bodies in zip(pads, touched, strict=True):
                 if contact.geom1 in pad_ids and contact.geom2 not in gripper_geoms:
                     other_bodies.add(sim.model.geom_bodyid[contact.geom2])
@@ -270,7 +310,9 @@ class LiberoBackend:
 
     def observe(self):
         from robosuite.utils.camera_utils import (
-            get_camera_extrinsic_matrix, get_camera_intrinsic_matrix, get_real_depth_map,
+            get_camera_extrinsic_matrix,
+            get_camera_intrinsic_matrix,
+            get_real_depth_map,
         )
 
         if self._raw is None:
@@ -282,16 +324,20 @@ class LiberoBackend:
             height, width = rgb.shape[:2]
             depth = np.asarray(self._raw[f"{camera}_depth"])[..., 0]
             cameras[camera] = {
-                "rgb": rgb, "depth": get_real_depth_map(sim, depth),
+                "rgb": rgb,
+                "depth": get_real_depth_map(sim, depth),
                 "intrinsics": get_camera_intrinsic_matrix(sim, camera, height, width),
-                "camera_to_world": get_camera_extrinsic_matrix(sim, camera), "frame": "world",
+                "camera_to_world": get_camera_extrinsic_matrix(sim, camera),
+                "frame": "world",
             }
         position, xyzw = self._pose()
         proprio = np.r_[position, xyzw, self._raw["robot0_gripper_qpos"]]
-        robot = {**self._pose_evidence(), "gripper_open": self._gripper_width() >= 0.07,
-                 "bilateral_contact": self._bilateral_contact()}
-        return {"instruction": self._instruction, "proprio": proprio, "cameras": cameras,
-                "robot": {"arm": robot}}
+        robot = {
+            **self._pose_evidence(),
+            "gripper_open": self._gripper_width() >= 0.07,
+            "bilateral_contact": self._bilateral_contact(),
+        }
+        return {"instruction": self._instruction, "proprio": proprio, "cameras": cameras, "robot": {"arm": robot}}
 
     def score(self):
         if self.env is None:
@@ -299,8 +345,10 @@ class LiberoBackend:
         success = bool(self.env.check_success())
         truncated = self._controls >= self._horizon and not success
         return {
-            "success": success, "terminated": success or (self._native_done and not truncated),
-            "truncated": truncated, "control_steps": self._controls,
+            "success": success,
+            "terminated": success or (self._native_done and not truncated),
+            "truncated": truncated,
+            "control_steps": self._controls,
         }
 
     def _step(self, action):
@@ -341,8 +389,14 @@ class LiberoBackend:
         if name != "ee_move":
             return None
         reason, goal, _ = self._goal(args)
-        return {"assessment": "workspace_only", "native_collision_guard": False, "frame": "world",
-                "goal": None if goal is None else goal.tolist(), "feasible": reason is None, "reason": reason}
+        return {
+            "assessment": "workspace_only",
+            "native_collision_guard": False,
+            "frame": "world",
+            "goal": None if goal is None else goal.tolist(),
+            "feasible": reason is None,
+            "reason": reason,
+        }
 
     def _motion_limits(self):
         return np.asarray(self.env.robots[0].controller.output_max, dtype=float)
@@ -362,8 +416,10 @@ class LiberoBackend:
             point, quaternion = self._pose()
             translation_error = goal - point
             rotation_error = (orientation * Rotation.from_quat(quaternion).inv()).as_rotvec()
-            if (np.linalg.norm(translation_error) <= _POSITION_TOLERANCE_M
-                    and np.linalg.norm(rotation_error) <= _ROTATION_TOLERANCE_RAD):
+            if (
+                np.linalg.norm(translation_error) <= _POSITION_TOLERANCE_M
+                and np.linalg.norm(rotation_error) <= _ROTATION_TOLERANCE_RAD
+            ):
                 return None, self._pose_evidence()
             if self._native_done or self._succeeded():
                 return "episode_finished", self._pose_evidence()
@@ -399,8 +455,11 @@ class LiberoBackend:
     def execute_bounded(self, name, args, *, max_controls, envelope, lease):
         if name == "vla_act":
             return self._vla_act(args, max_controls, envelope, lease)
-        if ({"max_speed_mps", "max_force_n"} & envelope.keys() or envelope.get("abort_conditions")
-                or lease.get("stop_mode", "hold") != "hold"):
+        if (
+            {"max_speed_mps", "max_force_n"} & envelope.keys()
+            or envelope.get("abort_conditions")
+            or lease.get("stop_mode", "hold") != "hold"
+        ):
             return {"status": "failed", "controls": 0, "reason": "unsupported_envelope"}
         deadline = lease["expires_monotonic"]
         if monotonic() >= deadline:
@@ -435,13 +494,16 @@ class LiberoBackend:
         return result
 
     def _check_hive_controller(self):
-        robot, = self.env.robots
+        (robot,) = self.env.robots
         controller = robot.controller
         scale = np.r_[np.full(3, _HIVE_TRANSLATION_SCALE), np.full(3, _HIVE_ROTATION_SCALE)]
         if (
-            controller.name != "OSC_POSE" or controller.use_delta is not True
-            or controller.impedance_mode != "fixed" or controller.control_dim != 6
-            or robot.action_dim != 7 or robot.control_freq != 20
+            controller.name != "OSC_POSE"
+            or controller.use_delta is not True
+            or controller.impedance_mode != "fixed"
+            or controller.control_dim != 6
+            or robot.action_dim != 7
+            or robot.control_freq != 20
             or not np.array_equal(controller.input_max, np.ones(6))
             or not np.array_equal(controller.input_min, -np.ones(6))
             or not np.array_equal(controller.output_max, scale)
@@ -486,12 +548,17 @@ class LiberoBackend:
             if not (lower < upper).all():
                 return {"status": "failed", "controls": 0, "reason": "unsupported_envelope"}
         limits = LiberoActionLimits(
-            lower_m=lower, upper_m=upper,
-            translation_scale_m=(_HIVE_TRANSLATION_SCALE,) * 3, control_hz=20,
+            lower_m=lower,
+            upper_m=upper,
+            translation_scale_m=(_HIVE_TRANSLATION_SCALE,) * 3,
+            control_hz=20,
             max_speed_mps=self._hive["max_speed_mps"],
         )
         actuator = HivePiActuator(
-            self._hive_policy, limits, protocol=self._hive["protocol"], max_chunk_controls=self._hive["max_chunk_controls"],
+            self._hive_policy,
+            limits,
+            protocol=self._hive["protocol"],
+            max_chunk_controls=self._hive["max_chunk_controls"],
         )
         return self._execute_chunk(actuator, args, budget, envelope, lease)
 
@@ -511,8 +578,13 @@ class LiberoBackend:
                 return {"status": "failed", "controls": 0, "reason": "duplicate_request"}
             self._vla_requests.add(inputs["request_id"])
             result = actuator.execute(
-                inputs, args.get("subgoal"), max_controls=budget, envelope=envelope, lease=lease,
-                step=self._hive_step, current_position=lambda: self._pose()[0],
+                inputs,
+                args.get("subgoal"),
+                max_controls=budget,
+                envelope=envelope,
+                lease=lease,
+                step=self._hive_step,
+                current_position=lambda: self._pose()[0],
             )
             if "request_id" in lease:
                 evidence = result.setdefault("evidence", {})
@@ -525,8 +597,12 @@ class LiberoBackend:
                 )
             return result
         except ControlAbort as error:
-            return {"status": "failed", "controls": self._controls - start, "reason": str(error),
-                    "evidence": self._pose_evidence()}
+            return {
+                "status": "failed",
+                "controls": self._controls - start,
+                "reason": str(error),
+                "evidence": self._pose_evidence(),
+            }
 
     def _hive_observation(self):
         from robosuite.utils.transform_utils import quat2axisangle
@@ -588,13 +664,21 @@ class AlphaGymLibero(LiberoBackend):
             raise ValueError("Classic LIBERO task differs from the selected case")
         if suite not in (None, "alphagym", task.partition("/")[0]) or case.get("condition", "nominal") != "nominal":
             raise ValueError("Classic LIBERO requires the same native suite and an unfaulted case")
-        instances = [obj[key] for obj, key in (
-            (case, "initial_state_index"), (case, "instance"), (self._options, "instance"),
-        ) if key in obj]
+        instances = [
+            obj[key]
+            for obj, key in (
+                (case, "initial_state_index"),
+                (case, "instance"),
+                (self._options, "instance"),
+            )
+            if key in obj
+        ]
         if not instances or any(type(i) is not int or i != instances[0] or i < 0 for i in instances):
             raise ValueError("Classic LIBERO requires one consistent saved instance")
         seed = _integer(case.get("seed"), "LIBERO seed")
-        self.env = self._factory("libero_classic", task=task, **{**self._options, "instance": instances[0], "seed": seed})
+        self.env = self._factory(
+            "libero_classic", task=task, **{**self._options, "instance": instances[0], "seed": seed}
+        )
         try:
             spec = self.env.action_spec
             if (spec.contract, spec.shape, spec.frame) != (_HIVE_ACTION_CONTRACT, (7,), "world"):
@@ -604,10 +688,18 @@ class AlphaGymLibero(LiberoBackend):
             if native["commit"] != LIBERO_REVISION or native["settle_steps"] != _SETTLE_STEPS:
                 raise ValueError("Classic LIBERO reset protocol changed")
             self.case_identity = {
-                **native, "seed": seed, "env_id": self.identity["env_id"], "task": task,
-                "instance": info["instance"], "horizon": info["horizon"], "control_dt": info["control_dt"],
-                "action_shape": spec.shape, "action_frame": spec.frame, "action_dtype": spec.dtype,
-                "action_components": spec.components, "action_units": spec.units,
+                **native,
+                "seed": seed,
+                "env_id": self.identity["env_id"],
+                "task": task,
+                "instance": info["instance"],
+                "horizon": info["horizon"],
+                "control_dt": info["control_dt"],
+                "action_shape": spec.shape,
+                "action_frame": spec.frame,
+                "action_dtype": spec.dtype,
+                "action_components": spec.components,
+                "action_units": spec.units,
             }
             self._episode_id = uuid4().hex
             self._vla_requests.clear()
@@ -634,7 +726,9 @@ class AlphaGymLibero(LiberoBackend):
         self._controls = info["control_step"]
         self._native_done = terminated or truncated
         self._score = {
-            "success": info["success"], "terminated": terminated, "truncated": truncated,
+            "success": info["success"],
+            "terminated": terminated,
+            "truncated": truncated,
             "control_steps": self._controls,
         }
         self._raw = dict(obs["proprioception"])
@@ -643,8 +737,11 @@ class AlphaGymLibero(LiberoBackend):
         for name, frame in obs["cameras"].items():
             self._raw[f"{name}_image"] = frame["rgb"]
             self._cameras[name] = {
-                "rgb": frame["rgb"], "depth": frame["depth"], "intrinsics": frame["intrinsics"],
-                "camera_to_world": frame["extrinsics"], "frame": frame["frame"],
+                "rgb": frame["rgb"],
+                "depth": frame["depth"],
+                "intrinsics": frame["intrinsics"],
+                "camera_to_world": frame["extrinsics"],
+                "frame": frame["frame"],
             }
 
     def observe(self):
@@ -652,8 +749,10 @@ class AlphaGymLibero(LiberoBackend):
             raise RuntimeError("Reset LIBERO before observing")
         position, xyzw = self._pose()
         return {
-            "instruction": self._instruction, "proprio": np.r_[position, xyzw, self._raw["robot0_gripper_qpos"]],
-            "cameras": self._cameras, "robot": {"arm": self.env.robot_state("arm")},
+            "instruction": self._instruction,
+            "proprio": np.r_[position, xyzw, self._raw["robot0_gripper_qpos"]],
+            "cameras": self._cameras,
+            "robot": {"arm": self.env.robot_state("arm")},
         }
 
     def _record_tick(self, action=None):

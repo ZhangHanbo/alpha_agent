@@ -11,13 +11,11 @@ import json
 from math import isfinite
 from os import PathLike
 from pathlib import Path
-import re
 from threading import Lock, Thread
 from typing import Any, Self
 
 from .contracts import (
     LIBERO_ACTION,
-    POLICY_VERSION,
     ActionChunk,
     ContractError,
     GraspCandidates,
@@ -47,30 +45,12 @@ def _metadata(source: _Metadata) -> dict:
         if isinstance(source, Mapping)
         else json.loads(Path(source).read_text(encoding="utf-8"))
     )
-    if not isinstance(data, dict) or not re.fullmatch("[0-9a-f]{64}", str(data.get("checkpoint_sha256", ""))):
+    if not isinstance(data, dict) or "checkpoint_sha256" not in data:
         raise ContractError("Pin the expected checkpoint SHA-256 before connecting")
-    if any(
-        not isinstance(data.get(key), str) or not data[key].strip() for key in ("policy_id", "revision", "preprocess")
-    ):
-        raise ContractError("Policy identity, revision and preprocessing are required")
-    horizon = data.get("execute_horizon")
-    if (
-        data.get("schema") != POLICY_VERSION
-        or data.get("output_mode") != "raw_chunk"
-        or data.get("action_contract") != LIBERO_ACTION
-        or data.get("output") != "ActionChunk"
-        or data.get("availability") != "available"
-        or data.get("control_hz") != 20
-        or data.get("predict_horizon") != 10
-        or type(horizon) is not int
-        or not 1 <= horizon <= 5
-        or type(data.get("replan_horizon")) is not int
-        or not 1 <= data["replan_horizon"] <= horizon
-        or type(data.get("diagnostic")) is not bool
-        or type(data.get("supports_trial_id", False)) is not bool
-        or data["diagnostic"] != data["policy_id"].startswith("diagnostic.")
-    ):
-        raise ContractError("Expected an available HIVE raw LIBERO 20 Hz policy with an explicit diagnostic flag")
+    try:
+        _require("alpha_agent.rigo.runtime.tools.providers.hive_wire").check_raw_metadata(data)
+    except ValueError as error:
+        raise ContractError(str(error)) from error
     return data
 
 
@@ -126,36 +106,18 @@ class PolicyConnection:
             raise ContractError("Choose a positive finite timeout")
         self._expected = _metadata(metadata)
         self._timeout = timeout_s
-        provider = _require("alpha_agent.rigo.runtime.tools.providers.hive_pi")
+        provider = _require("alpha_agent.rigo.runtime.tools.providers.hive_wire")
         self._wire = provider.LocalWebsocketPolicy(endpoint, expected_metadata=self._expected)
-        self._wire_request = provider.wire_request
         self._stream: dict[str, str] | None = None
 
     def _exchange(self, command: dict | None = None) -> dict:
-        # The actuator client deliberately accepts only 10x7 predictions. Metadata
-        # and close acknowledgements use the same binary transport, without arrays.
-        client = _require("websockets.sync.client")
-        msgpack = _require("msgpack")
-        with client.connect(
-            self._wire.endpoint,
-            proxy=None,
-            compression=None,
-            max_size=262144,
-            open_timeout=self._timeout,
-            close_timeout=min(0.25, self._timeout),
-        ) as socket:
-            frame = socket.recv(timeout=self._timeout)
-            if not isinstance(frame, bytes):
-                raise ContractError("Expected a binary HIVE handshake")
-            metadata = msgpack.unpackb(frame)
-            if not isinstance(metadata, dict) or any(metadata.get(k) != v for k, v in self._expected.items()):
-                raise ContractError("Policy server metadata does not match")
-            if command is not None:
-                socket.send(msgpack.packb(self._wire_request(command, metadata)))
-                reply = socket.recv(timeout=self._timeout)
-                if not isinstance(reply, bytes) or msgpack.unpackb(reply).get("status") != "closed":
-                    raise PolicyError("Missing policy close acknowledgement")
-            return metadata
+        try:
+            metadata, reply = self._wire.exchange(command, timeout_s=self._timeout)
+        except ValueError as error:
+            raise ContractError(str(error)) from error
+        if command is not None and (not isinstance(reply, dict) or reply.get("status") != "closed"):
+            raise PolicyError("Missing policy close acknowledgement")
+        return metadata
 
     def describe(self) -> LearnedPolicySpec:
         return LearnedPolicySpec.from_dict(self._exchange())
@@ -177,8 +139,9 @@ class PolicyConnection:
         request_id: str | None = None,
         observation_id: str | None = None,
     ) -> ActionChunk:
+        stream = self._stream
         context = _context(
-            self._stream, observation, control_step, episode_id, skill_call_id, request_id, observation_id, trial_id
+            stream, observation, control_step, episode_id, skill_call_id, request_id, observation_id, trial_id
         )
         np = _require("numpy")
         _require("hive.data.spec").LIBERO.validate_observation(dict(observation))
@@ -191,16 +154,18 @@ class PolicyConnection:
         }
         if not np.isfinite(request["state"]).all() or not request["prompt"].strip():
             raise ContractError("Supply a finite float32 state and a non-empty prompt")
-        prediction = self._wire.infer(request, timeout_s=self._timeout)
-        actions = np.asarray(prediction["actions"])
-        if actions.dtype.kind != "f" or not np.isfinite(actions).all():
-            raise ContractError("Expected finite floating-point actions")
-        return ActionChunk(actions=actions, action_contract=LIBERO_ACTION)
+        try:
+            prediction = self._wire.infer(request, timeout_s=self._timeout)
+        except ValueError as error:
+            raise ContractError(str(error)) from error
+        if self._stream is not stream:
+            raise PolicyError("Skill closed or cancelled during inference")
+        return ActionChunk(actions=np.asarray(prediction["actions"]), action_contract=LIBERO_ACTION)
 
     def _end(self, op: str) -> None:
         if self._stream is not None:
-            self._exchange({**self._stream, "op": op})
-            self._stream = None
+            stream, self._stream = self._stream, None
+            self._exchange({**stream, "op": op})
 
     def close(self) -> None:
         self._end("close")
@@ -246,7 +211,7 @@ class ReplayPolicy:
             raise PolicyError("Close the active skill before opening another one")
         binding = stream
         if trial_id is not None and not getattr(self._policy, "supports_trial_id", False):
-            binding = _require("alpha_agent.rigo.runtime.tools.providers.hive_pi").wire_request(stream, {})
+            binding = _require("alpha_agent.rigo.runtime.tools.providers.hive_wire").wire_request(stream, {})
         self._policy.open(**binding)
         self._stream, self._binding = stream, binding
 

@@ -48,15 +48,8 @@ class _Manual:
         if tool in ("observe", "finish"):
             raise ValueError("Use the dedicated observe() or finish() method")
         started = monotonic()
-        target, arguments = self._port.bindings.resolve(tool, args)
-        view = self._port.call(tool, deepcopy(args), **options)
+        view, request = self._port.call_with_request(tool, deepcopy(args), **options)
         receipt = view.pop("receipt")
-        request = {
-            **self._port.executed_requests[-1],
-            "tool": target,
-            "args": arguments,
-            **{k: v for k, v in options.items() if v is not None},
-        }
         return dict(request=request, view=view, receipt=receipt, timing={"elapsed_s": monotonic() - started})
 
     def finish(self, reason):

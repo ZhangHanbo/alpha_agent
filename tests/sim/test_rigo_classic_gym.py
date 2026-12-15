@@ -20,9 +20,11 @@ def test_classic_libero_single_owner_and_duplicate_request(libero_worker_config)
     config = {
         "backend": "alphagym",
         "simulator": {
-            "env_id": "libero_classic", "env_task": "libero_spatial/0",
+            "env_id": "libero_classic",
+            "env_task": "libero_spatial/0",
             "runtime_python": libero_worker_config["runtime_python"],
-            "source_root": str(root), "allow_dirty": True,
+            "source_root": str(root),
+            "allow_dirty": True,
             "source_commit": subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip(),
             "env_options": {**options, "image_size": 96},
         },
@@ -36,7 +38,9 @@ def test_classic_libero_single_owner_and_duplicate_request(libero_worker_config)
         assert backend.case_identity["instance"] == backend.score()["control_steps"] == 0
         assert "black bowl" in session.observation["instruction"].lower()
         call = {
-            "request_id": "one", "observation_id": session.observation["id"], "tool": "ee_move",
+            "request_id": "one",
+            "observation_id": session.observation["id"],
+            "tool": "ee_move",
             "args": {"arm": "arm", "mode": "delta", "position": [0.04, 0, 0]},
         }
         receipt = session.dispatch(call)

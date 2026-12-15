@@ -106,7 +106,8 @@ PREDICATE_SCHEMA = {
                 },
             },
         }
-        for name, keys in _PREDICATE_ARGS.items() if name != "policy_prefix"
+        for name, keys in _PREDICATE_ARGS.items()
+        if name != "policy_prefix"
     ],
 }
 INTENT_SCHEMA = {

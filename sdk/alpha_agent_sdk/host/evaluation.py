@@ -8,7 +8,6 @@ from . import _binding
 from .registry import ComponentRegistry
 from ..contracts import ExperimentConfig, ExperimentReport, PreparationResult, Record
 from ..contracts.v3 import HARNESS_V3, ExperimentConfigV3, ExperimentReportV3, HarnessSpecV3
-from ..harness import HarnessRegistry
 
 Config = ExperimentConfigV3 | ExperimentConfig | dict | str | Path
 
@@ -19,10 +18,10 @@ class EvaluationClient:
     def __init__(self, local: Path | None, components: ComponentRegistry):
         self._local = local
         self._components = components
-        self.registry = HarnessRegistry(reserved=lambda name: _binding("evaluation").is_builtin(name))
+        self.registry = components.methods
 
     def _execute(self, config, output, **options):
-        if isinstance(config, (ExperimentConfig, ExperimentConfigV3)):
+        if isinstance(config, ExperimentConfig | ExperimentConfigV3):
             config = config.to_dict()
         return _binding("evaluation").run(
             config,
@@ -42,7 +41,13 @@ class EvaluationClient:
         """Resolve V3 method defaults, partitions and budgets without initialization."""
         if isinstance(config, ExperimentConfigV3):
             config = config.to_dict()
-        return Record.from_dict(_binding("evaluation").plan(config, local=self._local, registry=self.registry))
+        return Record.from_dict(
+            _binding("evaluation").plan(config, local=self._local, registry=self.registry, components=self._components)
+        )
+
+    def preflight(self, config: Config, *, probe: bool = False) -> Record:
+        """Validate local dependencies. Only probe=True may contact a model endpoint."""
+        return Record.from_dict(_binding("evaluation").preflight(config, self._components, probe=probe))
 
     def prepare(
         self,
@@ -68,6 +73,10 @@ class EvaluationClient:
         seeds: Iterable[int] | None = None,
         case_ids: Iterable[str] | None = None,
         revision_limits: Iterable[int] | None = None,
+        emit=None,
+        cancelled=None,
+        host_run_id: str | None = None,
+        expected_config_digest: str | None = None,
         output: str | Path | None = None,
     ) -> ExperimentReport | ExperimentReportV3:
         """Score disjoint cases with an optional preparation snapshot, JSON path or directory."""
@@ -82,9 +91,23 @@ class EvaluationClient:
             seeds=seeds,
             case_ids=case_ids,
             revision_limits=revision_limits,
+            emit=emit,
+            cancelled=cancelled,
+            host_run_id=host_run_id,
+            expected_config_digest=expected_config_digest,
         )
-        report = ExperimentReportV3 if result.get("contract") == HARNESS_V3 else ExperimentReport
+        report = (
+            ExperimentReportV3 if result.get("contract") in (HARNESS_V3, "alpha.eval.report/v1") else ExperimentReport
+        )
         return report.from_dict(result)
+
+    def verify(self, directory: str | Path) -> Record:
+        """Recompute report metrics and verify the local evidence inventory."""
+        return Record.from_dict(_binding("evaluation").verify(directory))
+
+    def compare(self, left: str | Path, right: str | Path) -> Record:
+        """Verify and compare two portable experiment directories."""
+        return Record.from_dict(_binding("evaluation").compare(left, right))
 
     def billing(self, reports: Iterable[ExperimentReport]) -> Record:
         """Reconcile reused preparations and duplicate reports by source and episode ID."""

@@ -43,6 +43,7 @@ dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pydantic" },
+    { name = "pyyaml" },
 ]
 
 [package.optional-dependencies]
@@ -133,6 +134,7 @@ requires-dist = [
     { name = "pillow", marker = "extra == 'agent'", specifier = ">=10" },
     { name = "pyarrow", marker = "extra == 'data'", specifier = ">=16" },
     { name = "pydantic", specifier = ">=2,<3" },
+    { name = "pyyaml", specifier = ">=6" },
     { name = "safetensors", marker = "extra == 'train'", specifier = ">=0.5" },
     { name = "scipy", marker = "extra == 'agent'", specifier = ">=1.10" },
     { name = "starlette", marker = "extra == 'remote-model'", specifier = ">=0.39,<2" },

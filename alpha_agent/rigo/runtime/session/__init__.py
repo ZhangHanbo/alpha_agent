@@ -405,7 +405,9 @@ class EpisodeSession:
                 "controls": self.controls,
                 "wall_s": monotonic() - self._started,
             }
-            last = next((t["receipt"] for t in reversed(self._turn_log.history) if t.get("call") and t.get("receipt")), {})
+            last = next(
+                (t["receipt"] for t in reversed(self._turn_log.history) if t.get("call") and t.get("receipt")), {}
+            )
             result = {
                 "episode_id": self.episode_id,
                 "execution_status": "infrastructure_error" if self._error else last.get("status", "no_execution"),

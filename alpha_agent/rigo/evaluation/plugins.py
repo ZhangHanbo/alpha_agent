@@ -165,6 +165,7 @@ class IsolatedHarnessV3(IsolatedHarness):
             default_settings=spec.options({}),
             requires_images="images" in spec.permissions,
             requires_model="inference" in spec.permissions,
+            required_tools=tuple(t for t in spec.tools if t != "run_policy"),
         )
 
     def bind_trial(self, *, seed):

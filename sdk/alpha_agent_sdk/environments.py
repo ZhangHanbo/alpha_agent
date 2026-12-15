@@ -11,6 +11,7 @@ __all__ = [
     "list_instances",
     "list_benchmarks",
     "resolve_case",
+    "iter_cases",
     "describe",
     "preflight",
     "make",
@@ -49,7 +50,7 @@ def list_envs(**options: Any) -> list[str]:
     if hasattr(gym, "resolve_case"):
         return gym.list_envs(**options)
     legacy = options.pop("legacy", False)
-    names = gym.list_envs(**options)
+    names: list[str] = gym.list_envs(**options)
     canonical = {old: new for new, old in _LEGACY.items()}
     return names if legacy else [canonical.get(name, name) for name in names]
 
@@ -60,6 +61,11 @@ def list_benchmarks() -> list[str]:
 
 def list_instances(env_id: str, *, task: str, **options: Any) -> list[int | str]:
     return _gym().list_instances(env_id, task=task, **options)
+
+
+def iter_cases(env_id: str, **options: Any):
+    """Yield the installed Gym's ordered public Case v2 population."""
+    return _gym().iter_cases(env_id, **options)
 
 
 def resolve_case(env_id: str, *, task: str, **options: Any):

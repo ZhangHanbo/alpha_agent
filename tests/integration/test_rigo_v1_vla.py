@@ -314,7 +314,10 @@ def test_raw_horizon_is_capped_and_identifiers_survive_reobservation():
     outcome = act(actuator, NativeProbe(), max_controls=10, sample=sample)
     assert outcome["controls"] == 5
     assert outcome["evidence"] == {
-        "prediction_controls": 10, "inference_s": 0, "executed_controls": 5, "discarded_controls": 5,
+        "prediction_controls": 10,
+        "inference_s": 0,
+        "executed_controls": 5,
+        "discarded_controls": 5,
     }
     policy.result["execute_horizon"] = 2
     outcome = act(actuator, NativeProbe(), sample={**sample, "control_step": 5, "observation_id": "new"})
@@ -333,9 +336,14 @@ def test_diagnostic_identity_is_mandatory_and_mismatch_never_sends_observations(
     from websockets.sync.server import serve
 
     metadata = {
-        "checkpoint_sha256": "c" * 64, "schema": "hive.learned/v1", "output_mode": "raw_chunk",
-        "action_contract": "libero.normalized_delta7/v1", "control_hz": 20,
-        "predict_horizon": 10, "execute_horizon": 5, "diagnostic": True,
+        "checkpoint_sha256": "c" * 64,
+        "schema": "hive.learned/v1",
+        "output_mode": "raw_chunk",
+        "action_contract": "libero.normalized_delta7/v1",
+        "control_hz": 20,
+        "predict_horizon": 10,
+        "execute_horizon": 5,
+        "diagnostic": True,
     }
     requests = []
 

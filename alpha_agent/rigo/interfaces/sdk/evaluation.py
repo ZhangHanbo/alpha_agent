@@ -9,14 +9,15 @@ from alpha_agent_sdk.contracts import ExperimentConfig, HARNESS_V2, HARNESS_V3
 
 from ...core.digest import fingerprint
 from ...core.jsonio import compact_json, json_value, read_json, write_new_json
+from ...evaluation.evidence import compare as compare, verify as verify
 from ...evaluation import Limits, billing_for as billing_for
 from .client import _load, _output
 
 
 def is_builtin(name):
-    from ...evaluation.adapters import list_harnesses
+    from ...evaluation.v3.adapters import builtin_factories
 
-    return any(spec["name"] == name for spec in list_harnesses())
+    return name in builtin_factories()
 
 
 def _selection(values, name, expected):
@@ -157,15 +158,37 @@ class RunFiles:
         return data
 
 
-def plan(source, *, local, registry):
+def preflight(source, components, *, probe=False):
+    from .portable import resolve
+
+    raw, path = _load(source)
+    return resolve(raw, path, components, check=True, probe=probe).readiness()
+
+
+def plan(source, *, local, registry, components=None):
     from .trial_evaluation import schedule
 
     raw, path = _load(source)
+    if isinstance(raw, dict) and raw.get("contract") == "alpha.eval/v1":
+        from .portable import resolve
+
+        return resolve(raw, path, components).plan
     return schedule(raw, path, local, registry)[0]
 
 
 def run(source, *, local, components, registry, output, prepare, role="task_debugging", prepared=None, **overrides):
     raw, path = _load(source)
+    if isinstance(raw, dict) and raw.get("contract") == "alpha.eval/v1":
+        from .portable import resolve
+
+        host_run_id = overrides.pop("host_run_id", None)
+        expected = overrides.pop("expected_config_digest", None)
+        if prepare or prepared is not None or overrides.keys() - {"emit", "cancelled"}:
+            raise ValueError("Set all task options in the portable configuration")
+        run = resolve(raw, path, components, check=True, host_run_id=host_run_id)
+        if expected is not None and run.plan["config_digest"] != expected:
+            raise ValueError("Experiment changed since preflight")
+        return run.execute(output, **overrides)
     if isinstance(raw, dict) and raw.get("contract") == HARNESS_V3:
         from .trial_evaluation import evaluate
 

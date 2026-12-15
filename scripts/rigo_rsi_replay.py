@@ -37,7 +37,6 @@ def _client(actions):
 
 
 def main():
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

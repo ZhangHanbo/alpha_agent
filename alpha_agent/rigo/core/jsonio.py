@@ -1,6 +1,6 @@
 """Deterministic and atomic JSON artifact I/O."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 import json
 import os
 from pathlib import Path
@@ -17,6 +17,35 @@ def compact_json(value: Any) -> str:
 
 def read_json(path: str | os.PathLike[str]) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def read_config(path: Path) -> Any:
+    """Load a mapping without letting duplicate keys silently change permissions."""
+
+    def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, item in pairs:
+            if key in result:
+                raise ValueError(f"Expected unique string configuration keys, got {key!r}")
+            result[key] = item
+        return result
+
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() not in {".yaml", ".yml"}:
+        return json.loads(text, object_pairs_hook=unique)
+    import yaml
+
+    class Loader(yaml.SafeLoader):
+        def construct_mapping(self, node: Any, deep: bool = False) -> dict[Hashable, Any]:
+            values = super().construct_mapping(node, deep=deep)
+            if len(values) != len(node.value) or not all(isinstance(k, str) for k in values):
+                raise ValueError("Expected unique string configuration keys")
+            return values
+
+    try:
+        return yaml.load(text, Loader=Loader)
+    except yaml.YAMLError as exc:
+        raise ValueError("Invalid experiment YAML") from exc
 
 
 def write_new_json(path: str | os.PathLike[str], value: Any) -> None:

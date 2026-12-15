@@ -2,6 +2,7 @@
 
 Alpha Agent studies how compact vision-language models learn to call robot tools from simulator feedback. The first experiments target AlphaGym tabletop manipulation. The RLinf integration provides a bounded LIBERO-Spatial post-training smoke test with checkpoint resume and paired evaluation.
 
+- [Alpha evaluation architecture](docs/architecture.md), [experiment configuration](docs/experiment-config.md) and [migration](docs/migration.md) · 中文
 - [Rigo framework design](docs/rigo-plan.md) and [v1 simulator runbook](docs/rigo-v1-runbook.md)
 - [Round 3 local qualification](docs/rigo-round3-qualification.md)
 - [RPent on AlphaGym Relay](docs/rigo-v1-runbook.md#rpent-on-alphagym-relay)

@@ -98,7 +98,7 @@ def check_call(session, call, before):
         return check_feasibility(session, call, before, definition, effect, signature, plan, admission)
 
     def check_risk(_, _context):
-        if call.tool == "vla_act":
+        if definition is not None and definition.group == "learned":
             gate = session._learned_gate.check(before)
             if gate is not None:
                 return gate

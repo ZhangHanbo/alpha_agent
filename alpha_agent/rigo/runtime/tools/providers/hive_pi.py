@@ -1,18 +1,14 @@
 """Bound the HIVE/OpenPI LIBERO action schema before handing off a native tick."""
 
-import asyncio
 from collections.abc import Mapping
-from copy import deepcopy
 from dataclasses import dataclass
-from hashlib import sha256
-import json
 from math import isfinite
 from time import monotonic
-from urllib.parse import urlsplit
 
 import numpy as np
 
 from ....contracts import ActionEnvelope
+from .hive_wire import LocalWebsocketPolicy as LocalWebsocketPolicy, wire_request as wire_request
 
 
 _IMAGE_FIELDS = ("image", "wrist_image")
@@ -64,105 +60,16 @@ class LiberoActionLimits:
         lower = _vector(self.lower_m, 3)
         upper = _vector(self.upper_m, 3)
         scale = _vector(self.translation_scale_m, 3)
-        if not (lower < upper).all() or not (scale > 0).all() or (
-            not _positive(self.control_hz) or not _positive(self.max_speed_mps)
+        if (
+            not (lower < upper).all()
+            or not (scale > 0).all()
+            or (not _positive(self.control_hz) or not _positive(self.max_speed_mps))
         ):
             raise ValueError("Invalid LIBERO position, scale, or speed calibration")
         if self.native_force_limit_n is not None and not _positive(self.native_force_limit_n):
             raise ValueError("Native force calibration must be a positive force bound")
         for name, vector in (("lower_m", lower), ("upper_m", upper), ("translation_scale_m", scale)):
             object.__setattr__(self, name, tuple(vector.tolist()))
-
-
-def wire_request(request, metadata):
-    """Scope infer/cancel/close identically on HIVE peers predating Trial IDs."""
-    if "trial_id" not in request:
-        return request
-    trial = request["trial_id"]
-    skill = request.get("skill_call_id")
-    if any(not isinstance(v, str) or not v.strip() or len(v) > 256 for v in (trial, skill)):
-        raise ValueError("Expected valid Trial and skill identifiers")
-    if metadata.get("supports_trial_id") is True:
-        return request
-    # Preserve episode_id for accounting. Length-bounded aliases are unambiguous
-    # even when client IDs contain the separator, Unicode, or long common prefixes.
-    digest = sha256(json.dumps([trial, skill], separators=(",", ":")).encode()).hexdigest()
-    legacy = dict(request)
-    del legacy["trial_id"]
-    legacy["skill_call_id"] = f"trial:{trial[:180]}:{digest}"
-    return legacy
-
-
-class LocalWebsocketPolicy:
-    """Speak the pinned OpenPI MsgPack handshake over a bounded loopback request."""
-
-    def __init__(self, endpoint, *, expected_metadata=None):
-        address = urlsplit(endpoint)
-        if (
-            address.scheme != "ws" or address.hostname not in {"127.0.0.1", "::1", "localhost"}
-            or not address.port or address.username is not None or address.password is not None
-            or address.path not in {"", "/"} or address.query or address.fragment
-        ):
-            raise ValueError("Choose an explicit loopback ws:// policy endpoint and port")
-        if expected_metadata is not None and not isinstance(expected_metadata, Mapping):
-            raise ValueError("Expected policy server metadata must be a mapping")
-        self.endpoint = endpoint
-        self._host = "127.0.0.1" if address.hostname == "localhost" else address.hostname
-        self._port = address.port
-        self.expected_metadata = deepcopy(dict(expected_metadata or {}))
-
-    def infer(self, observation, *, timeout_s):
-        if not _positive(timeout_s):
-            raise TimeoutError("Policy deadline expired")
-        try:
-            from openpi_client import msgpack_numpy
-            from websockets.asyncio.client import connect
-        except ImportError as error:
-            raise RuntimeError("Local HIVE policy needs the pinned openpi-client and websockets>=15") from error
-
-        async def exchange():
-            async with asyncio.timeout(timeout_s):
-                async with connect(
-                    self.endpoint, proxy=None, compression=None, max_size=262144,
-                    host=self._host, port=self._port,
-                    open_timeout=timeout_s, close_timeout=min(timeout_s, 0.25),
-                ) as connection:
-                    metadata = msgpack_numpy.unpackb(_binary(await connection.recv()))
-                    if not isinstance(metadata, dict) or any(
-                        key not in metadata or metadata[key] != expected
-                        for key, expected in self.expected_metadata.items()
-                    ):
-                        raise ValueError("Policy server metadata does not match")
-                    if metadata.get("diagnostic") and self.expected_metadata.get("diagnostic") is not True:
-                        raise ValueError("Synthetic policy requires explicit diagnostic mode")
-                    raw = metadata.get("output_mode") == "raw_chunk"
-                    if raw and (
-                        metadata.get("schema") != "hive.learned/v1"
-                        or metadata.get("action_contract") != "libero.normalized_delta7/v1"
-                        or metadata.get("control_hz") != 20
-                        or metadata.get("predict_horizon") != 10
-                        or type(metadata.get("execute_horizon")) is not int
-                        or not 1 <= metadata["execute_horizon"] <= _MAX_PREFIX
-                    ):
-                        raise ValueError("Unsupported raw LIBERO policy contract")
-                    payload = msgpack_numpy.packb(wire_request(observation, metadata))
-                    if not isinstance(payload, bytes):
-                        raise ValueError("Policy requests require binary MsgPack")
-                    await connection.send(payload)
-                    prediction = msgpack_numpy.unpackb(_binary(await connection.recv()))
-                    if raw:
-                        if not isinstance(prediction, dict) or np.shape(prediction.get("actions", ())) != (10, 7):
-                            raise ValueError("Raw LIBERO prediction must contain ten controls")
-                        prediction["execute_horizon"] = metadata["execute_horizon"]
-                    return prediction
-
-        return asyncio.run(exchange())
-
-
-def _binary(frame):
-    if not isinstance(frame, bytes):
-        raise ValueError("Policy server returned an invalid binary message")
-    return frame
 
 
 def _input(observation, subgoal, protocol):
@@ -176,14 +83,17 @@ def _input(observation, subgoal, protocol):
     for name in _IMAGE_FIELDS:
         image = np.asarray(observation.get(name))
         if (
-            image.dtype != np.uint8 or image.ndim != 3 or image.shape[-1] != 3
+            image.dtype != np.uint8
+            or image.ndim != 3
+            or image.shape[-1] != 3
             or not all(0 < dimension <= 1024 for dimension in image.shape[:2])
         ):
             raise ValueError("Learned policy images require bounded RGB uint8 arrays")
         fields[name] = image.copy(order="C")
     if protocol == "openpi":
         fields = {
-            "observation/state": fields["state"], "observation/image": fields["image"],
+            "observation/state": fields["state"],
+            "observation/image": fields["image"],
             "observation/wrist_image": fields["wrist_image"],
         }
     else:
@@ -206,7 +116,9 @@ def _actions(value):
     if actions.shape == (7,):
         actions = actions[None, :]
     if (
-        actions.ndim != 2 or actions.shape[1] != 7 or not 1 <= len(actions) <= _MAX_HORIZON
+        actions.ndim != 2
+        or actions.shape[1] != 7
+        or not 1 <= len(actions) <= _MAX_HORIZON
         or (np.abs(actions) > 1).any()
     ):
         raise ValueError("Expected a bounded chunk of normalized LIBERO 7D actions")
@@ -258,16 +170,8 @@ class HivePiActuator:
                 raise ValueError("Unsupported motion lease")
         except (TypeError, KeyError, ValueError):
             return _failed("unsupported_envelope")
-        if type(max_controls) is not int or max_controls < 1:
-            return _failed("control_budget")
-        if envelope.abort_conditions or envelope.stop != "hold":
-            return _failed("unsupported_envelope")
-        if envelope.max_force_n is not None:
-            force = self.limits.native_force_limit_n
-            if force is None:
-                return _failed("unsupported_envelope")
-            if force > envelope.max_force_n:
-                return _failed("envelope_abort", detail="force_limit")
+        if failure := self._check_envelope(envelope, max_controls):
+            return failure
         if envelope.max_duration_s is not None:
             deadline = min(deadline, started + envelope.max_duration_s)
         period = 1.0 / self.limits.control_hz
@@ -291,16 +195,62 @@ class HivePiActuator:
         if self._clock() + period > deadline:
             return _failed("motion_lease_expired")
         try:
-            if not isinstance(prediction, Mapping):
-                raise ValueError("Expected a policy result mapping")
-            actions = _actions(prediction["actions"])
-            prefix = prediction.get("execute_horizon", _MAX_PREFIX)
-            if type(prefix) is not int or not 1 <= prefix <= _MAX_PREFIX:
-                raise ValueError("Invalid execution horizon")
-            if "raw_actions" in prediction and not np.array_equal(actions, _actions(prediction["raw_actions"])):
-                raise ValueError("Policy server changed the requested action")
+            actions, prefix = self._proposal(prediction)
         except (TypeError, KeyError, ValueError, OverflowError):
             return _failed("envelope_abort", detail="invalid_policy_action")
+        return self._execute_prefix(
+            actions,
+            prefix,
+            observation,
+            inference_s,
+            max_controls=max_controls,
+            envelope=envelope,
+            period=period,
+            deadline=deadline,
+            step=step,
+            current_position=current_position,
+        )
+
+    def _check_envelope(self, envelope, max_controls):
+        if type(max_controls) is not int or max_controls < 1:
+            return _failed("control_budget")
+        if envelope.abort_conditions or envelope.stop != "hold":
+            return _failed("unsupported_envelope")
+        if envelope.max_force_n is not None:
+            force = self.limits.native_force_limit_n
+            if force is None:
+                return _failed("unsupported_envelope")
+            if force > envelope.max_force_n:
+                return _failed("envelope_abort", detail="force_limit")
+        return None
+
+    @staticmethod
+    def _proposal(prediction):
+        if not isinstance(prediction, Mapping):
+            raise ValueError("Expected a policy result mapping")
+        actions = _actions(prediction["actions"])
+        prefix = prediction.get("execute_horizon", _MAX_PREFIX)
+        if type(prefix) is not int or not 1 <= prefix <= _MAX_PREFIX:
+            raise ValueError("Invalid execution horizon")
+        if "raw_actions" in prediction and not np.array_equal(actions, _actions(prediction["raw_actions"])):
+            raise ValueError("Policy server changed the requested action")
+        return actions, prefix
+
+    def _execute_prefix(
+        self,
+        actions,
+        prefix,
+        observation,
+        inference_s,
+        *,
+        max_controls,
+        envelope,
+        period,
+        deadline,
+        step,
+        current_position,
+    ):
+        """Check the entire predicted trajectory, then recheck each requested native tick."""
         start = self._position(current_position)
         if start is None:
             return _failed("envelope_abort", detail="workspace_unverified")
@@ -328,7 +278,9 @@ class HivePiActuator:
                 break
         evidence = {"prediction_controls": len(actions)}
         if "skill_call_id" in observation:
-            evidence.update(inference_s=inference_s, executed_controls=controls, discarded_controls=len(actions) - controls)
+            evidence.update(
+                inference_s=inference_s, executed_controls=controls, discarded_controls=len(actions) - controls
+            )
         return {"status": "ok", "controls": controls, "evidence": evidence}
 
     @staticmethod

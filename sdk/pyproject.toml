@@ -12,6 +12,12 @@ build-backend = "setuptools.build_meta"
 include = ["alpha_agent_sdk*"]
 
 [project.optional-dependencies]
+evaluation = [
+    "alpha-agent[agent,record]==0.1.0",
+    "alpha-gym[pybullet]==1.0.0",
+    "cap-harness==0.1.0",
+]
+# Preserve the exact historical release wheelhouse.
 host = [
     "alpha-agent[console]==0.1.0",
     "alpha-gym[pybullet]==0.6.0",

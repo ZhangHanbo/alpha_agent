@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from hashlib import sha256
+from importlib.util import find_spec
 from math import atan2, cos, sin
 from pathlib import Path
 from time import monotonic
@@ -79,11 +80,34 @@ def _options(env_id, preset, configured, case):
             options["split"] = split
         if "instance" in case:
             options["instance"] = case["instance"]
-    elif env_id == "libero_pro" and options.get("init_mode", "saved") == "saved":
+    elif env_id == "autolife" and case.get("instance") is not None:
+        options["instance_id"] = case["instance"]
+    elif env_id in {"libero_pro", "libero_classic"} and options.get("init_mode", "saved") == "saved":
         instance = case.get("instance", case.get("initial_state_index"))
         if instance is not None:
             options["instance"] = instance
     return options
+
+
+def cartesian_franka(env_id, task, options):
+    return (
+        canonical_env(env_id) == "dual_franka"
+        and task in {None, "free_play", "block_transfer"}
+        and options.get("control_mode", "cartesian") == "cartesian"
+    )
+
+
+def capabilities_for(env_id, task, options, *, mobile=False, planner=False, learned=False):
+    """Static declaration shared by previews and the native environment adapter."""
+    env_id = canonical_env(env_id)
+    if env_id == "libero_classic":
+        return _ARM_ACTIONS | ({"vla_act"} if learned else set())
+    if mobile:
+        return MOBILE_TOOLS | ({"torso_move"} if env_id == "robocasa365" else set())
+    capabilities = frozenset({"native_step"})
+    if cartesian_franka(env_id, task, options):
+        capabilities |= _ARM_ACTIONS | {"plan_motion"}
+    return capabilities | ({"plan_task"} if planner else set())
 
 
 class AlphaGymEnvBackend:
@@ -104,11 +128,7 @@ class AlphaGymEnvBackend:
         env_id = canonical_env(env_id)
         self._factory, self._env_id, self._preset, self._options = factory, env_id, preset, options
         self.identity = identity
-        self._franka = (
-            env_id == "dual_franka"
-            and preset in {None, "free_play", "block_transfer"}
-            and (options.get("control_mode", "cartesian") == "cartesian")
-        )
+        self._franka = cartesian_franka(env_id, preset, options)
         if cartesian_step_m is not None and (
             not self._franka or type(cartesian_step_m) not in (int, float) or not 0 < cartesian_step_m <= 0.015
         ):
@@ -119,16 +139,13 @@ class AlphaGymEnvBackend:
         self._mobile_arms = MOBILE_ARMS[env_id] if mobile_household else ()
         self._mobile = None
         self._mobile_ticks = TickControl()
-        self.capabilities = frozenset({"native_step"}) | (
-            _ARM_ACTIONS | {"plan_motion"} if self._franka else frozenset()
+        self.capabilities = capabilities_for(
+            env_id, preset, options, mobile=bool(self._mobile_arms), planner=task_planner is not None
         )
-        if self._mobile_arms:
-            self.capabilities = MOBILE_TOOLS | ({"torso_move"} if env_id == "robocasa365" else set())
         self._task_planner = task_planner
         if task_planner is not None:
             if not self._franka or preset != "block_transfer":
                 raise ValueError("PDDLStream requires AlphaGym Franka Cartesian block_transfer")
-            self.capabilities |= {"plan_task"}
         self.embodiment = {
             "name": env_id,
             "arms": list(_ARMS if self._franka else self._mobile_arms),
@@ -597,6 +614,33 @@ def _checkout_identity(config, alpha_gym):
     return identity
 
 
+def _preflight(gym, backend, env_id, task, cases):
+    """Validate the selected resets inside the real interpreter without opening a world."""
+    if not cases or not hasattr(gym, "resolve_case"):  # Legacy deployments have no portable Case v2.
+        return
+    if env_id in {"dual_franka", "dual_flexiv"} and find_spec("pybullet") is None:
+        raise ValueError("Install pybullet in the configured AlphaGym worker")
+    if env_id in {"autolife", "behavior_1k"}:
+        endpoint = backend._options.get("endpoint")
+        if not isinstance(endpoint, str) or not endpoint.strip() or find_spec("grpc") is None:
+            raise ValueError("Configure a worker endpoint and install AlphaGym remote dependencies")
+    for case in cases:
+        if env_id == "dual_franka" and (
+            task in ("composition", COMPOSE_PROTOCOL) or str(task).startswith("composition/")
+        ):
+            backend._composition(case)
+            continue
+        options = _options(env_id, task, backend._options, case)
+        if case.get("seed") is not None and options.setdefault("seed", case["seed"]) != case["seed"]:
+            raise ValueError("Configured seed differs from the selected case")
+        checked = gym.preflight(env_id, task=task, **options)
+        if case.get("schema") == "alpha_gym_case/v2":
+            actual = checked["case"]
+            for field in ("env_id", "task_id", "instance", "split", "seed", "manifest_sha256"):
+                if actual.get(field) != case.get(field):
+                    raise ValueError(f"Worker preflight disagrees with the planned case field {field}")
+
+
 def build(config):
     try:
         import alpha_gym
@@ -622,7 +666,9 @@ def build(config):
     if env_id == "libero_classic":
         from .libero import AlphaGymLibero
 
-        return AlphaGymLibero(factory, {**identity, "env_id": env_id}, config)
+        backend = AlphaGymLibero(factory, {**identity, "env_id": env_id}, config)
+        _preflight(alpha_gym, backend, env_id, task, config.get("_preflight_cases"))
+        return backend
     if config.get("hive_pi") is not None:
         raise ValueError("The normalized LIBERO learned actuator requires libero_classic")
     pddlstream = config.get("pddlstream", False)
@@ -634,7 +680,7 @@ def build(config):
 
         planner = plan_task
         identity["task_solver_lock"] = solver_lock()
-    return AlphaGymEnvBackend(
+    backend = AlphaGymEnvBackend(
         factory,
         env_id,
         task,
@@ -645,3 +691,5 @@ def build(config):
         mobile_household=config.get("mobile_household", False),
         resolve_case=getattr(alpha_gym, "resolve_case", None),
     )
+    _preflight(alpha_gym, backend, env_id, task, config.get("_preflight_cases"))
+    return backend

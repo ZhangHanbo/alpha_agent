@@ -23,9 +23,7 @@ from .registry import open_backend
 from .runs import RecordedRun
 
 
-_HARNESSES = {
-    name: f"alpha_agent.integrations.harnesses.{name}" for name in (DEFAULT_HARNESS, "cap", "capx", "aspire", "rax")
-}
+_HARNESSES = {name: f"alpha_agent.integrations.harnesses.{name}" for name in DEFAULT_PROFILES}
 _ARTIFACT_VERSION = "rigo.harness-artifact/v1"
 
 
@@ -90,6 +88,12 @@ class EpisodePort:
             return self.observe()
         if tool == "finish" and not args:
             return self.finish()
+        view, _ = self.call_with_request(
+            tool, args, observation_id=observation_id, intent=intent, phase=phase, proposal_id=proposal_id
+        )
+        return view
+
+    def call_with_request(self, tool, args, *, observation_id=None, intent=None, phase=None, proposal_id=None):
         target, arguments = self._bindings.resolve(tool, args)
         if observation_id is None and not self.simulation:
             raise ValueError("A real tool call requires the observation_id used for the decision")
@@ -114,7 +118,7 @@ class EpisodePort:
         receipt = self._session.dispatch(action, **options)
         self.executed_requests.append({"tool": target, "request_id": request_id})
         self._bindings.validate_receipt(tool, receipt)
-        return {**self.observe(), "receipt": deepcopy(receipt)}
+        return {**self.observe(), "receipt": deepcopy(receipt)}, action
 
     def finish(self):
         if not self.explicit_finish:

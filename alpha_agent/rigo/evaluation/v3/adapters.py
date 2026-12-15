@@ -5,7 +5,8 @@ from importlib.util import find_spec
 
 from alpha_agent_sdk.contracts.v3 import HarnessSpecV3
 
-from ..adapters import make_harness
+from ..adapters import METHODS, make_harness
+from ..learned import PolicyOnly
 from ..development import prepare_code
 
 
@@ -20,7 +21,7 @@ def _count(limit, minimum=1):
 class Method:
     def __init__(self, spec):
         self.spec = spec
-        self.accepts_artifact = spec.name not in {"rpent", "rax-online", "agentic_libero"}
+        self.accepts_artifact = METHODS[spec.name].accepts_artifact
 
     def describe(self):
         return self.spec
@@ -76,9 +77,10 @@ class SearchMethod(Method):
 
 def builtin_factories():
     common = ("libero-pro", "robocasa", "alphagym")
-    result = {}
+    result: dict = {"policy_only": PolicyOnly}
 
     def register(name, label, *, budget=0, schema=None, defaults=None, environments=common, adapter=Method, **options):
+        method = METHODS[name]
         spec = HarnessSpecV3(
             name,
             "3.0",
@@ -89,7 +91,10 @@ def builtin_factories():
             default_settings=defaults or {},
             default_debug_trials=budget,
             supports_debugging=bool(budget) or adapter is OnlinePractice,
-            requires_model=name != "sym-ex",
+            requires_model=method.requires_model,
+            requires_program=method.requires_program,
+            requires_images=method.factory.requires_images,
+            requires_artifact=method.factory.requires_artifact,
             **options,
         )
         result[name] = partial(SearchMethod if budget else adapter, spec)
@@ -100,7 +105,6 @@ def builtin_factories():
         "CaP-X",
         schema=_object(max_turns=_count(12)),
         defaults={"max_turns": 3},
-        requires_images=True,
         supports_continual_learning=True,
     )
     register(
@@ -110,7 +114,6 @@ def builtin_factories():
         schema=_object(max_attempts=_count(12)),
         defaults={"max_attempts": 3},
         experience_format="aspire",
-        requires_artifact=True,
         environments=("libero-pro", "alphagym"),
     )
     register(
@@ -119,19 +122,23 @@ def builtin_factories():
         budget=2,
         schema=_object(max_turns=_count(32)),
         defaults={"max_turns": 8},
-        requires_artifact=True,
     )
     register(
         "rax-online", "RAX Online · Rigo research", schema=_object(max_turns=_count(32)), defaults={"max_turns": 8}
     )
-    register("rpent", "RPent Bridge", schema=_object(max_turns=_count(256)), defaults={"max_turns": 32})
     register(
-        "sym-ex", "Sym-Ex · Frozen", experience_format="sym-ex", requires_artifact=True, environments=("libero-pro",)
+        "rpent",
+        "RPent Bridge",
+        requires_tool_calls=True,
+        schema=_object(max_turns=_count(256)),
+        defaults={"max_turns": 32},
     )
+    register("sym-ex", "Sym-Ex · Frozen", experience_format="sym-ex", environments=("libero-pro",))
     register(
         "agentic_libero",
         "Agentic Libero",
         adapter=OnlinePractice,
+        requires_tool_calls=True,
         supports_continual_learning=True,
         schema=_object(
             max_turns=_count(256),

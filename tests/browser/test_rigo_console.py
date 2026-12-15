@@ -1052,13 +1052,23 @@ def test_deployment_shows_archived_check_and_paired_profiles(browser_page, rende
     page, expect, url = browser_page
     path = tmp_path / "browser-local.json"
     settings = json.loads(path.read_text())
-    settings.update(alphagym_source_commit="a" * 40, api_models={
-        "commercial-vlm": {"model": "example", "revision": "fixed", "transport": "codex_cli"}})
+    settings.update(
+        alphagym_source_commit="a" * 40,
+        api_models={"commercial-vlm": {"model": "example", "revision": "fixed", "transport": "codex_cli"}},
+    )
     _json(path, settings)
-    _json(renderable_runs / "historical/ready.json", {
-        "schema": "rigo.station/v1", "station_kind": "sim", "status": "OBSERVE_READY", "ended_s": 1700000000,
-        "command_rpc_delta": 0, "episodes": [{}, {}], "checks": [],
-    })
+    _json(
+        renderable_runs / "historical/ready.json",
+        {
+            "schema": "rigo.station/v1",
+            "station_kind": "sim",
+            "status": "OBSERVE_READY",
+            "ended_s": 1700000000,
+            "command_rpc_delta": 0,
+            "episodes": [{}, {}],
+            "checks": [],
+        },
+    )
     page.goto(url)
     page.get_by_role("button", name="Deployment", exact=True).click()
     expect(page.get_by_role("heading", name="Franka · Block transfer")).to_be_visible()

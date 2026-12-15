@@ -45,7 +45,7 @@ def test_schemas_and_examples(reference):
     validate_config.validate(json.loads((ROOT / "examples/quickstart/franka.json").read_text()))
     tools = json.loads((data / "tools.json").read_text())
     assert {tool["name"] for tool in tools} == {tool.name for tool in sdk.Rigo().registry.tools()}
-    assert len(tools) == 20
+    assert len(tools) == 22
     for tool in tools:
         name = tool["name"]
         args = tool["example"]

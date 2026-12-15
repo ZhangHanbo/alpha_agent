@@ -21,7 +21,6 @@ from alpha_agent.rigo.evaluation.v3.registry import factories
 from alpha_agent.rigo.interfaces.cli import main
 from alpha_agent.rigo.interfaces.sdk import native_evaluation
 from tests.sdk.test_evaluation import Backend, Tools, PREPARE, SCORE
-from tests.sdk.test_v2_studio_client import transport as transport
 
 TASK = {"environment": "playground.franka", "task": "block_transfer"}
 BASE = ExperimentConfigV3(

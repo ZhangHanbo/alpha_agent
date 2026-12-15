@@ -77,9 +77,16 @@ def _policy_expectation(spec, call, observation):
     """A bounded prefix confirms execution only. Physical goals require independent evidence."""
     if spec is None or "policy_prefix" not in spec.postconditions:
         return ()
-    return (Predicate("policy_prefix", {
-        "request_id": call.request_id, "observation_id": observation["id"], "max_controls": call.args.get("max_controls"),
-    }),)
+    return (
+        Predicate(
+            "policy_prefix",
+            {
+                "request_id": call.request_id,
+                "observation_id": observation["id"],
+                "max_controls": call.args.get("max_controls"),
+            },
+        ),
+    )
 
 
 def _motion_expectation(spec, call, observation):
@@ -419,7 +426,7 @@ def resolve(profile, native, providers=None):
                     lease=_mobile_lease,
                 )
             selected.append(spec)
-    if not selected:
+    if not selected and not (config.get("sets") == [] and config.get("include") == []):
         raise ValueError("The resolved tool profile is empty")
     digest = fingerprint(
         {

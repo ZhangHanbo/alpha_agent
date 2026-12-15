@@ -119,7 +119,7 @@ def _pin_experience(request, plan):
             request.setdefault(key, plan[key])
 
 
-def schedule(raw, path, local, registry, *, submitting=False):
+def schedule(raw, path, local, registry, *, submitting=False, explicit=None, methods=None):
     if not isinstance(raw, dict) or raw.get("contract") != HARNESS_V3:
         raise ValueError(f"Expected a {HARNESS_V3} experiment")
     machine, location = local_settings(local)
@@ -145,7 +145,7 @@ def schedule(raw, path, local, registry, *, submitting=False):
         return client.plan(raw), client
     if "studio_url" in raw:
         raise ValueError("studio_url requires backend=studio")
-    methods = installed(local, registry)
+    methods = methods or installed(local, registry)
     cache = {}
     entries, digest = _snapshot(raw, machine)
     raw["library_digest"] = digest
@@ -157,7 +157,7 @@ def schedule(raw, path, local, registry, *, submitting=False):
             raise ValueError(f"{spec.name} expects online decisions")
         config = ExperimentConfig(
             harness=spec.name,
-            tools=raw.get("tools"),
+            tools={} if explicit else raw.get("tools"),
             environment=task["environment"],
             task=task["task"],
             partition=task.get("partition", "development"),
@@ -166,6 +166,8 @@ def schedule(raw, path, local, registry, *, submitting=False):
             **{k: v for k, v in raw.get("limits", {}).items() if k in {"max_wall_s", "max_controls", "max_calls"}},
         )
         environment = native._native_config(config, path, local)
+        if explicit:
+            explicit(environment, task, machine)
         environment["recording"] = "video"
         environment["evaluation_contract"] = HARNESS_V3
         artifact, history = _frozen(task, spec, machine, location.parent if location else Path.cwd())
@@ -178,7 +180,7 @@ def schedule(raw, path, local, registry, *, submitting=False):
             raise ValueError("Frozen policy used a test layout during debugging")
         return {
             **layouts,
-            "effective_tools": environment["tools"],
+            "effective_tools": environment.get("explicit_toolset", environment["tools"]),
             "artifact_digest": fingerprint(artifact) if artifact else None,
         }
 
@@ -187,7 +189,7 @@ def schedule(raw, path, local, registry, *, submitting=False):
     return plan, (cache, method, entries)
 
 
-def _native(plan, context, root, components, local, emit):
+def _native(plan, context, root, components, local, emit, *, model_factory=None, selected=None, cancelled=None):
     from ...evaluation.v3.engine import run_experiment
 
     cache, method, experience = context
@@ -199,11 +201,11 @@ def _native(plan, context, root, components, local, emit):
         and any(not row.get("artifact") for row in plan["tasks"])
     ):
         raise ValueError("Select a model profile before dispatching an online method")
-    model = native._model(plan["model"], components, local) if plan.get("model") else lambda: None
+    model = model_factory or (native._model(plan["model"], components, local) if plan.get("model") else lambda: None)
 
     def bindings(task):
         config, artifact, history = cache[(task["environment"], task["task"])]
-        tools = native.native_tools(config)
+        tools = selected[0] if selected else native.native_tools(config)
 
         def save_artifact(artifact, evidence):
             body = {
@@ -221,18 +223,23 @@ def _native(plan, context, root, components, local, emit):
                 write_new_json(path, {**body, "digest": digest})
             return digest
 
+        def backend_factory(case):
+            backend = native.NativeBackend(config, tools, root / "trials")
+            backend.public_tools = selected[1] if selected else tools
+            return backend
+
         return dict(
-            backend_factory=lambda case: native.NativeBackend(config, tools, root / "trials"),
+            backend_factory=backend_factory,
             harness_factory=method,
             model_factory=model,
-            tools=tools,
+            tools=selected[1] if selected else tools,
             experience=experience,
             artifact=artifact,
             history=history,
             save_artifact=save_artifact,
         )
 
-    return run_experiment(plan, bindings=bindings, emit=emit)
+    return run_experiment(plan, bindings=bindings, emit=emit, cancelled=cancelled)
 
 
 def _receipt(plan, root):

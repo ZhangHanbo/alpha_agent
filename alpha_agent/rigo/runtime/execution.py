@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from time import monotonic
 
 from ..core.errors import InvalidCall
-from .tools.definitions import MOBILE_REFS, REGISTRY, ResolvedTools, resolve
+from .tools.definitions import MOBILE_REFS, ResolvedTools, resolve
 from .grounding import Grounding
 from .observation import ObservationView
 
@@ -53,7 +53,8 @@ class ControlExecution:
         self.adapter = adapter
         self.resolved = profile if isinstance(profile, ResolvedTools) else resolve(profile, adapter.capabilities)
         self.tools = self.resolved.schemas
-        self.allowed = {tool.name for tool in self.resolved.tools}
+        self._definitions = {tool.name: tool for tool in self.resolved.tools}
+        self.allowed = set(self._definitions)
         self.mobile = bool(self.allowed.intersection(MOBILE_REFS))
         self.control_budget = control_budget or ControlBudget(max_controls, max_controls_per_call)
         self.safety = safety if safety is None or isinstance(safety, SafetyPolicy) else SafetyPolicy(safety)
@@ -98,7 +99,7 @@ class ControlExecution:
         self.view.capture(raw, revision, include_robot=self.safety is not None and self.safety.workspace is not None)
 
     def _native_tool(self, name, args):
-        definition = REGISTRY[name]
+        definition = self._definitions[name]
         if definition.planner:
             result = self.adapter.execute(name, args, max_controls=0)
             if result.get("controls") != 0 or result.get("status") not in {"ok", "failed"}:
@@ -145,7 +146,7 @@ class ControlExecution:
     def execute_verified(self, name, args):
         """Apply a verified call. The episode owns admission and request identity."""
         try:
-            if host := REGISTRY[name].host:
+            if host := self._definitions[name].host:
                 receipt = {"status": "ok", "controls": 0, "evidence": host(self.grounding, args)}
             else:
                 receipt = self._native_tool(name, args)

@@ -1,7 +1,6 @@
 """Select ordered campaign cases while preserving the native reset payload."""
 
 from copy import deepcopy
-from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -14,6 +13,7 @@ from .benchmarks import cases_for
 from .faults import fault_cases_for
 
 
+RUNTIME_OPTIONS = frozenset({"endpoint", "timeout", "reset_timeout", "source_root", "config_root", "robosuite_root"})
 TEST_SPLITS = ("test_id", "test_composition", "test_paraphrase", "test_semantic", "test_visual")
 EVALUATION_PARTITIONS = ("train", "development", "final", "validation", *TEST_SPLITS, "pretrain", "target")
 COMPOSE_PROTOCOL = "franka_dual_pnp_compose/v1"
@@ -111,8 +111,28 @@ def native_training_split(config):
     return _NATIVE_TRAINING.get(native_backend(config))
 
 
-@lru_cache(maxsize=16)
-def composition_catalog(runtime_python, source_root, split=None):
+def _catalog_rows(simulator, script, *args):
+    """Use the configured worker's interpreter and environment, without caching mutable checkouts."""
+    runtime = str(Path(simulator.get("runtime_python", sys.executable)).expanduser().absolute())
+    process_env = dict(os.environ)
+    if simulator.get("source_root") or simulator.get("source_distribution"):
+        roots = [str(Path(__file__).resolve().parents[3])]
+        if root := simulator.get("source_root"):
+            roots.append(str(Path(root).expanduser().resolve()))
+        process_env["PYTHONPATH"] = os.pathsep.join(roots)
+    process_env.update(simulator.get("env", {}))
+    try:
+        result = subprocess.run(
+            [runtime, "-c", script, *args], env=process_env, capture_output=True, text=True, timeout=30
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("Cannot start the configured AlphaGym catalog interpreter") from exc
+    if result.returncode or not result.stdout.strip():
+        raise ValueError(f"Cannot resolve the AlphaGym catalog: {result.stderr.strip()[-500:]}")
+    return json.loads(result.stdout.splitlines()[-1])
+
+
+def composition_catalog(runtime_python, source_root, split=None, *, worker_env=None):
     # Catalog discovery runs in the configured simulator Python. No physics or model imports.
     source = """
 import json
@@ -122,12 +142,16 @@ import alpha_gym as gym
 protocol, split = sys.argv[1:3]
 if split:
     rows = []
-    for task in gym.list_tasks(protocol, split=split):
-        for instance in gym.list_instances(protocol, task=task, split=split):
-            case = gym.resolve_case(protocol, task=task, instance=instance, split=split)
-            rows.append(dict(id=f"{protocol}/{split}/{task}/{instance}", task_id=task,
-                             seed=case.seed, instance=instance, split=case.split, suite="alphagym",
-                             protocol_id=case.protocol_id, manifest_sha256=case.manifest_sha256))
+    if hasattr(gym, "iter_cases"):
+        cases = gym.iter_cases(protocol, split=split)
+    else:
+        cases = (gym.resolve_case(protocol, task=task, instance=i, split=split)
+                 for task in gym.list_tasks(protocol, split=split)
+                 for i in gym.list_instances(protocol, task=task, split=split))
+    for case in cases:
+        rows.append(dict(id=f"{protocol}/{split}/{case.task_id}/{case.instance}", task_id=case.task_id,
+                         seed=case.seed, instance=case.instance, split=case.split, suite="alphagym",
+                         protocol_id=case.protocol_id, manifest_sha256=case.manifest_sha256))
 else:
     from alpha_gym.benchmarks.franka_dual_pnp_compose.plans import build_episode_plans
     rows = [dict(id=p.task_id, task_id=p.task_id, split=p.split, seed=p.scene_seed,
@@ -135,20 +159,8 @@ else:
             for p in build_episode_plans(train_replicas=1, eval_replicas=1)]
 print(json.dumps(rows))
 """
-    environment = {**os.environ}
-    if source_root:
-        environment["PYTHONPATH"] = str(Path(source_root).expanduser().absolute())
-    result = subprocess.run(
-        [str(Path(runtime_python).expanduser().absolute()), "-c", source, COMPOSE_PROTOCOL, split or ""],
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    if result.returncode:
-        raise RuntimeError(f"Cannot read the frozen AlphaGym composition catalog: {result.stderr.strip()}")
-    return tuple(json.loads(result.stdout.splitlines()[-1]))
+    simulator = {"runtime_python": runtime_python, "source_root": source_root, "env": worker_env or {}}
+    return tuple(_catalog_rows(simulator, source, COMPOSE_PROTOCOL, split or ""))
 
 
 def _generated(config, partition, smoke, selected):
@@ -160,7 +172,10 @@ def _generated(config, partition, smoke, selected):
         if not split or config.get("fault_matrix"):
             raise ValueError("Native composition requires development or final without fault injection")
         cases = composition_catalog(
-            simulator.get("runtime_python", sys.executable), simulator.get("source_root"), split
+            simulator.get("runtime_python", sys.executable),
+            simulator.get("source_root"),
+            split,
+            **({"worker_env": simulator["env"]} if simulator.get("env") else {}),
         )
         return [
             {**row, "native_split": split, "partition": partition}
@@ -267,3 +282,33 @@ def select_cases(config, partition, smoke=False, selected=()):
     if not in_partition:
         raise ValueError("No Rigo cases match the requested selection")
     return in_partition
+
+
+def research_cases(simulator, partition):
+    """Ask the pinned Gym Python for its public Case v2 population, without opening a world."""
+    env, task = simulator["env_id"], simulator["env_task"]
+    request = {k: v for k, v in simulator.get("env_options", {}).items() if k not in RUNTIME_OPTIONS}
+    if request.keys() & {"name", "task", "scope", "task_options"}:
+        raise ValueError("Select a single research task using the environment fields")
+    backend = _ENV_BACKENDS.get(canonical_env(env))
+    if backend:
+        split = _NATIVE_TRAINING[backend] if partition == "train" else partition
+        if split in _NATIVE_SPLITS[backend] and request.setdefault("split", split) != split:
+            raise ValueError("Research partition conflicts with the native split")
+    source = """
+import alpha_gym as gym, json, sys
+name, task, arguments = sys.argv[1:]
+options = json.loads(arguments)
+scope = "selected" if options.keys() & {"instance", "instance_id", "replica_index"} else "all"
+population = gym.iter_cases(name, task=task, scope=scope, **options)
+print(json.dumps([case.record() for case in population]))
+"""
+    rows = []
+    for case in _catalog_rows(simulator, source, env, task, json.dumps(request)):
+        instance = case["instance"] if case["instance"] is not None else case["seed"]
+        key = f"{env}/{task}/{case['split'] or partition}/{instance}"
+        item = {**case, "id": key, "partition": partition, "suite": "alphagym", "native_split": case["split"]}
+        if case["instance"] is None:
+            item.pop("instance")
+        rows.append(item)
+    return rows

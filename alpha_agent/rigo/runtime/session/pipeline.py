@@ -77,7 +77,7 @@ def _admit(session, call, checked):
         "stop_mode": (checked.spec.recovery or "hold") if checked.spec is not None else "hold",
         "require_control_rate": checked.checks.envelope.max_duration_s is not None,
     }
-    if call.tool == "vla_act":
+    if checked.definition is not None and checked.definition.group == "learned":
         lease.update(episode_id=session.episode_id, skill_call_id=call.request_id, observation_id=call.observation_id)
         if session.trial_id is not None:
             lease["trial_id"] = session.trial_id

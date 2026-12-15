@@ -7,6 +7,7 @@ from time import monotonic
 from ...app.harnesses import api_client, api_profile_names, describe
 from ...app.plugins.catalog import PluginCatalog, inspect_wheel
 from ...app.station import observe_station
+from ...evaluation.learned import TOOLS as builtin_tools
 from ...core.jsonio import read_json
 from ...runtime.tools.bindings import DEFAULT_PROFILES, receipt_schema
 from ...runtime.tools.definitions import REGISTRY
@@ -30,11 +31,20 @@ def catalog():
             }
         )
         for item in REGISTRY.values()
+    ] + [
+        {
+            "provider": None,
+            "postconditions": [],
+            "returns": {"type": "object"},
+            "group": "learned",
+            **factory().describe(),
+        }
+        for factory in builtin_tools.values()
     ]
 
 
 def harnesses():
-    return list(DEFAULT_PROFILES) + ["rpent"]
+    return [*DEFAULT_PROFILES, "rpent"]
 
 
 def describe_harness(name):

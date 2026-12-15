@@ -228,16 +228,24 @@ def _prefix_check(args, before, after, execution):
     after_arm = mapping(mapping(after.get("robot")).get("arm"))
     controls = execution.get("controls")
     if (
-        after.get("stale") or after.get("settled") is False or before.get("id") != args["observation_id"]
-        or evidence.get("observation_id") != before.get("id") or evidence.get("request_id") != args["request_id"]
-        or not evidence.get("episode_id") or not evidence.get("skill_call_id")
-        or _xyz(after_arm.get("ee_pose_wxyz")) is None or not finite_real(after_arm.get("gripper_width_m"))
+        after.get("stale")
+        or after.get("settled") is False
+        or before.get("id") != args["observation_id"]
+        or evidence.get("observation_id") != before.get("id")
+        or evidence.get("request_id") != args["request_id"]
+        or not evidence.get("episode_id")
+        or not evidence.get("skill_call_id")
+        or _xyz(after_arm.get("ee_pose_wxyz")) is None
+        or not finite_real(after_arm.get("gripper_width_m"))
     ):
         return _check("policy_prefix", None, "unconfirmed_observation_or_request")
     confirmed = (
-        type(controls) is int and type(args["max_controls"]) is int
-        and 0 < controls <= min(5, args["max_controls"]) and execution.get("stop") == "completed"
-        and evidence.get("prediction_controls") == 10 and evidence.get("executed_controls") == controls
+        type(controls) is int
+        and type(args["max_controls"]) is int
+        and 0 < controls <= min(5, args["max_controls"])
+        and execution.get("stop") == "completed"
+        and evidence.get("prediction_controls") == 10
+        and evidence.get("executed_controls") == controls
         and type(evidence.get("control_step")) is int
         and evidence.get("control_step_after") == evidence["control_step"] + controls
     )

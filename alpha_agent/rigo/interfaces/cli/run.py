@@ -13,7 +13,7 @@ from ...app.plugins import resolve_plugin_policy
 from ...app.plugins.tasks import resolve_task
 from ...app.preview import preview_batch, preview_episode
 from ...app.remote_models import ModelProfiles
-from ...core.jsonio import read_json
+from ...core.jsonio import read_config
 from .diagnostics import print_diagnostics
 
 
@@ -39,6 +39,7 @@ def register(commands):
         else:
             sub.add_argument("--qualification", action="store_true")
         if command == "eval":
+            sub.add_argument("--preflight", action="store_true", help="Check resources without running the experiment")
             sub.add_argument("--checkpoint", type=Path)
             sub.add_argument(
                 "--dry-run", action="store_true", help="Resolve the cases and budgets without starting a run"
@@ -100,6 +101,11 @@ def run_v3(args):
     ):
         raise ValueError("Set V3 methods, budgets, partitions and case selectors in the config")
     service = Rigo(local=args.local).evaluation
+    if getattr(args, "preflight", False):
+        if args.dry_run:
+            raise ValueError("Select either --dry-run or --preflight")
+        print(json.dumps(service.preflight(args.config).to_dict(), indent=2, allow_nan=False))
+        return 0
     plan = service.plan(args.config) if args.dry_run else service.evaluate(args.config, output=args.output)
     print(json.dumps(plan.to_dict(), indent=2, allow_nan=False))
     return 0 if args.dry_run or plan.status == "completed" else 1
@@ -107,9 +113,13 @@ def run_v3(args):
 
 def run(args):
     path = args.config.expanduser().absolute()
+    mapping = read_config(path)
+    if args.command == "eval" and isinstance(mapping, dict) and mapping.get("contract") == "alpha.eval/v1":
+        return run_v3(args)
+    if getattr(args, "preflight", False):
+        raise ValueError("--preflight requires an alpha.eval/v1 experiment")
     if args.output is None and not getattr(args, "dry_run", False):
         raise ValueError("--output is required unless --dry-run is specified")
-    mapping = read_json(path)
     if args.command == "eval" and isinstance(mapping, dict) and mapping.get("contract") == "rigo.harness/v3":
         return run_v3(args)
     if args.command == "eval" and isinstance(mapping, dict) and {"rigo_config", "method"} <= mapping.keys():

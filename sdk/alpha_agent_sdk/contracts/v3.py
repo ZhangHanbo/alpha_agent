@@ -37,6 +37,10 @@ class HarnessSpecV3:
     supports_debugging: bool = False
     default_test_trials: int = 5
     requires_model: bool = False
+    required_tools: tuple[str, ...] = ()
+    requires_tool_calls: bool = False
+    requires_program: bool = False
+    supports_step: bool = False
 
 
 @runtime_checkable

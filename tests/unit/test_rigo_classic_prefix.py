@@ -13,10 +13,17 @@ PREFIX = Predicate("policy_prefix", {"request_id": "r1", "observation_id": "obs-
 BEFORE = {"id": "obs-0"}
 AFTER = {"id": "obs-1", "robot": {"arm": {"ee_pose_wxyz": [0.2, 0.1, 1.14, 1, 0, 0, 0], "gripper_width_m": 0.07}}}
 REPORT = {
-    "controls": 5, "stop": "completed",
+    "controls": 5,
+    "stop": "completed",
     "evidence": {
-        "request_id": "r1", "observation_id": "obs-0", "episode_id": "e", "skill_call_id": "s",
-        "control_step": 0, "control_step_after": 5, "prediction_controls": 10, "executed_controls": 5,
+        "request_id": "r1",
+        "observation_id": "obs-0",
+        "episode_id": "e",
+        "skill_call_id": "s",
+        "control_step": 0,
+        "control_step_after": 5,
+        "prediction_controls": 10,
+        "executed_controls": 5,
     },
 }
 

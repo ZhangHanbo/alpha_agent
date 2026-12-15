@@ -67,8 +67,12 @@ def installed_alphagym_identity() -> dict[str, str]:
 def verify_installed_alphagym(config: dict[str, Any]) -> dict[str, str]:
     if any(config.get(key) for key in ("source_root", "source_commit", "allow_dirty")):
         raise ValueError("AlphaGym distribution and checkout settings cannot be combined")
-    if config.get("runtime_python") and Path(config["runtime_python"]).absolute() != Path(sys.executable).absolute():
-        raise ValueError("The AlphaGym distribution mode requires the paired host interpreter")
+    if config.get("runtime_python"):
+        # Normalize the directory, never the executable symlink shared by distinct virtual environments.
+        worker = Path(config["runtime_python"])
+        host = Path(sys.executable)
+        if worker.name != host.name or worker.parent.resolve() != host.parent.resolve():
+            raise ValueError("The AlphaGym distribution mode requires the paired host interpreter")
     if any(key in config.get("env", {}) for key in ("PYTHONPATH", "PYTHONHOME")):
         raise ValueError("Installed AlphaGym cannot override Python import paths")
     actual = installed_alphagym_identity()

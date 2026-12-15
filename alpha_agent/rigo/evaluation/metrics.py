@@ -41,10 +41,22 @@ class MeteredModel:
             usage = response.get("usage") if isinstance(response, Mapping) else getattr(response, "usage", None)
             if isinstance(usage, Mapping):
                 record["usage"] = dict(usage)
+                if isinstance(response, Mapping):
+                    record["model"] = response.get("model")
+                    if response.get("cost") is not None:
+                        record["usage"].setdefault("cost_usd", response["cost"])
             return response
         finally:
             record["elapsed_s"] = monotonic() - started
-            episode.event("model.completed", {"duration_s": record["elapsed_s"], "debugging": record["debugging"]})
+            episode.event(
+                "model.completed",
+                {
+                    "duration_s": record["elapsed_s"],
+                    "debugging": record["debugging"],
+                    "usage": record["usage"],
+                    "model": record.get("model"),
+                },
+            )
             episode.check()
 
     def metrics(self):
