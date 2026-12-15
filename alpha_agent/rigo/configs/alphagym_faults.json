@@ -1,0 +1,21 @@
+{
+  "backend": "alphagym",
+  "simulator": {
+    "source_root": "${alphagym_legacy_root}",
+    "runtime_python": "${alphagym_legacy_python}",
+    "relay_guidance": true
+  },
+  "tools": {
+    "profile": "manipulation",
+    "include": ["ee_move", "grasp", "place"],
+    "disable_providers": ["sam3"]
+  },
+  "runtime": {
+    "safety": {
+      "workspace": {"frame": "world", "lower_m": [-0.75, -0.65, -0.02], "upper_m": [0.75, 0.65, 0.70]},
+      "shadow_predictor": "workspace_margin"
+    }
+  },
+  "fault_matrix": true,
+  "policy": {"kind": "oracle"}
+}

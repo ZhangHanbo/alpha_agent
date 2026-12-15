@@ -1,0 +1,16 @@
+{
+  "backend": "alphagym",
+  "simulator": {
+    "env_id": "benchmark.behavior_1k",
+    "env_task": "bringing_water",
+    "env_options": {"endpoint": "127.0.0.1:50051"},
+    "source_root": "${alphagym_root}",
+    "runtime_python": "${alphagym_python}",
+    "source_commit": "${alphagym_source_commit}",
+    "mobile_household": true
+  },
+  "tools": {"profile": "mobile-household", "exclude": ["segment"]},
+  "runtime": {"max_calls": 96, "max_controls": 2000, "max_controls_per_call": 300, "max_wall_s": 600},
+  "recording": "turns",
+  "cases": [{"id": "bringing-water-0", "task_id": "bringing_water", "seed": 0, "instance": 0, "split": "train", "partition": "development"}]
+}

@@ -1,0 +1,12 @@
+[project]
+name = "alpha-agent-sdk"
+version = "1.0.0"
+description = "Pure Python contracts for isolated Rigo extensions"
+requires-python = ">=3.11"
+
+[build-system]
+requires = ["setuptools>=80.9", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["alpha_agent_sdk*"]

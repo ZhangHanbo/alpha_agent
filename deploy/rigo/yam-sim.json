@@ -1,0 +1,19 @@
+{
+  "backend": "real.yam",
+  "mode": "observe",
+  "endpoint": "http://127.0.0.1:18764/mcp/",
+  "expected": {
+    "station_kind": "sim",
+    "station": "yam-example",
+    "base_frame": "world",
+    "version": "yam-direct-v4-fixed-gain",
+    "control_frequency_hz": 30,
+    "command_stream_hz": 60,
+    "calibration_bundle": "yam-example-v1",
+    "config_sha256": "f85f1b94643abcf28f9889f42ac22969d87a875ab29a1259bf82d7bd96129665",
+    "camera_serials": {
+      "top": "335122273143", "wrist_left": "353322270694", "wrist_right": "353322270924", "bottom": "335122271147"
+    },
+    "max_age_ms": 1000
+  }
+}

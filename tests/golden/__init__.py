@@ -1,0 +1,1 @@
+"""Golden behavior tests."""

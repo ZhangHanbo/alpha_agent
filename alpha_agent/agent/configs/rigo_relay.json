@@ -1,0 +1,22 @@
+{
+  "suite": "alphagym",
+  "simulator": {
+    "source_root": "outputs/alphagym-pinned",
+    "runtime_python": "../alpha_gym/.venv/bin/python",
+    "relay_guidance": true
+  },
+  "tools": {
+    "profile": "manipulation",
+    "include": ["ee_move", "grasp", "place"],
+    "disable_providers": ["sam3"]
+  },
+  "safety": {
+    "motion_enabled": true,
+    "workspace": {
+      "frame": "world",
+      "lower_m": [-0.75, -0.65, -0.02],
+      "upper_m": [0.75, 0.65, 0.70]
+    }
+  },
+  "policy": {"kind": "oracle"}
+}

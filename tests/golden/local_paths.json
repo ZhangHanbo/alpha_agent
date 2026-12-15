@@ -1,0 +1,10 @@
+{
+  "checkout": "workspace/alpha_agent",
+  "home": "home",
+  "overrides": {
+    "simulator": {"runtime_python": "~/venvs/worker/bin/python", "source_root": "../simulator"},
+    "policy": {"checkpoint": "outputs/checkpoint"},
+    "tools": {"providers": {"sam3": {"source_root": "../sam3", "checkpoint": "~/weights/sam3"}}},
+    "reliability": {"grasp": "./cards/grasp.json"}
+  }
+}

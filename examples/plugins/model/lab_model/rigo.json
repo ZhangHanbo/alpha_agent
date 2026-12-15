@@ -1,0 +1,17 @@
+{
+  "contract": "rigo.plugin/v1",
+  "id": "lab.model",
+  "kind": "model",
+  "label": "Ask a model to select a camera",
+  "backends": [
+    "alphagym"
+  ],
+  "permissions": [
+    "observation",
+    "propose",
+    "inference"
+  ],
+  "tools": [
+    "focus_view"
+  ]
+}

@@ -1,0 +1,79 @@
+name: Rigo CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rigo-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.11'
+          enable-cache: true
+      - run: uv sync --locked --extra console --group dev
+      - run: uv run --no-sync python scripts/check_style.py
+      - run: uv run --no-sync lint-imports --no-cache
+      - run: uv run --no-sync python scripts/check_links.py
+      - name: Measure structure
+        shell: bash
+        run: |
+          uv run --no-sync python scripts/measure_structure.py --fail-private | tee "$RUNNER_TEMP/rigo-structure.md"
+          cat "$RUNNER_TEMP/rigo-structure.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rigo-structure
+          path: ${{ runner.temp }}/rigo-structure.md
+
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.11'
+          enable-cache: true
+      - run: uv sync --locked --extra console --group dev
+      - run: uv run --no-sync pyright
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - name: Verify clean host, SDK and extension wheels
+        run: uv run --no-project python scripts/check_wheels.py
+      - run: uv sync --locked --extra console --extra data --group dev
+      - run: uv run --no-sync playwright install --with-deps chromium
+      - run: uv run --no-sync pytest --strict-markers --fail-on-skip -m 'not sim and not gpu and not training and not policy_wire'
+
+  train:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv run --no-project python scripts/install_cpu_training.py
+      - run: uv run --no-sync pytest --strict-markers --fail-on-skip -m 'training and not gpu'

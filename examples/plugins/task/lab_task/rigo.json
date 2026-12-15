@@ -1,0 +1,19 @@
+{
+  "contract": "rigo.plugin/v1",
+  "id": "lab.task",
+  "kind": "task",
+  "label": "Relay development example",
+  "backends": [
+    "alphagym"
+  ],
+  "permissions": [],
+  "tools": [],
+  "base_task": "alphagym_relay_v2",
+  "cases": [
+    {
+      "id": "relay-example",
+      "source_id": "relay-10000-left_to_right-nominal",
+      "partition": "development"
+    }
+  ]
+}

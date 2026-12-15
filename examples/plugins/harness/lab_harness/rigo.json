@@ -1,0 +1,23 @@
+{
+  "contract": "rigo.plugin/v1",
+  "id": "lab.harness",
+  "kind": "harness",
+  "label": "Inspect camera views in sequence",
+  "backends": [
+    "alphagym"
+  ],
+  "permissions": [
+    "observation",
+    "propose"
+  ],
+  "tools": [
+    "focus_view"
+  ],
+  "settings": {
+    "max_views": {
+      "type": "integer",
+      "label": "View limit",
+      "default": 3
+    }
+  }
+}

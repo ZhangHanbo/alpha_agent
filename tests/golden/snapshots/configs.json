@@ -1,0 +1,396 @@
+{
+  "agent/alphagym_mimo_v26.json": {
+    "evaluation": {
+      "allocated_gpus": 1
+    },
+    "policy": {
+      "baseline": "mimo-9b",
+      "kind": "model",
+      "model": {
+        "attn_implementation": "sdpa",
+        "device": "cuda:0",
+        "dtype": "bfloat16",
+        "enable_thinking": true,
+        "gradient_checkpointing": true,
+        "lora_alpha": 32,
+        "lora_dropout": 0.0,
+        "lora_r": 16,
+        "lora_target_modules": "qwen3_5",
+        "max_pixels": 262144,
+        "max_prompt_tokens": 8192,
+        "max_response_tokens": 512
+      }
+    },
+    "simulator": {
+      "runtime_python": "../alpha_gym/.venv/bin/python",
+      "source_root": "outputs/alphagym-pinned"
+    },
+    "suite": "alphagym",
+    "tools": {
+      "include": [
+        "ee_move",
+        "grasp",
+        "place"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "agent/alphagym_relay.json": {
+    "policy": {
+      "kind": "oracle"
+    },
+    "simulator": {
+      "runtime_python": "../alpha_gym/.venv/bin/python",
+      "source_root": "outputs/alphagym-pinned"
+    },
+    "suite": "alphagym",
+    "tools": {
+      "include": [
+        "ee_move",
+        "grasp",
+        "place"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "agent/behavior2026_r1pro.json": {
+    "evaluation": {
+      "allocated_gpus": 1,
+      "native": true
+    },
+    "policy": {
+      "kind": "model"
+    },
+    "simulator": {
+      "runtime_python": "outputs/behavior-venv/bin/python",
+      "source_root": "outputs/BEHAVIOR-1K"
+    },
+    "suite": "behavior",
+    "tools": {
+      "profile": "motion"
+    }
+  },
+  "agent/rigo_relay.json": {
+    "policy": {
+      "kind": "oracle"
+    },
+    "safety": {
+      "motion_enabled": true,
+      "workspace": {
+        "frame": "world",
+        "lower_m": [
+          -0.75,
+          -0.65,
+          -0.02
+        ],
+        "upper_m": [
+          0.75,
+          0.65,
+          0.7
+        ]
+      }
+    },
+    "simulator": {
+      "relay_guidance": true,
+      "runtime_python": "../alpha_gym/.venv/bin/python",
+      "source_root": "outputs/alphagym-pinned"
+    },
+    "suite": "alphagym",
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "include": [
+        "ee_move",
+        "grasp",
+        "place"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "agent/robocasa365.json": {
+    "evaluation": {
+      "allocated_gpus": 1
+    },
+    "policy": {
+      "kind": "model"
+    },
+    "simulator": {
+      "depth": true,
+      "runtime_python": "outputs/robocasa-venv/bin/python"
+    },
+    "suite": "robocasa",
+    "tools": {
+      "profile": "motion"
+    }
+  },
+  "rigo/alphagym_composition.json": {
+    "backend": "alphagym",
+    "policy": {
+      "kind": "oracle"
+    },
+    "runtime": {
+      "max_calls": 64,
+      "max_controls": 7500,
+      "max_controls_per_call": 800
+    },
+    "simulator": {
+      "allow_dirty": true,
+      "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
+      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
+      "task": "composition"
+    },
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "rigo/alphagym_faults.json": {
+    "backend": "alphagym",
+    "fault_matrix": true,
+    "policy": {
+      "kind": "oracle"
+    },
+    "runtime": {
+      "safety": {
+        "shadow_predictor": "workspace_margin",
+        "workspace": {
+          "frame": "world",
+          "lower_m": [
+            -0.75,
+            -0.65,
+            -0.02
+          ],
+          "upper_m": [
+            0.75,
+            0.65,
+            0.7
+          ]
+        }
+      }
+    },
+    "simulator": {
+      "relay_guidance": true,
+      "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
+      "source_root": "$FIXTURE/workspace/alpha_agent/outputs/alphagym-pinned"
+    },
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "include": [
+        "ee_move",
+        "grasp",
+        "place"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "rigo/alphagym_relay_v2.json": {
+    "backend": "alphagym",
+    "policy": {
+      "kind": "oracle"
+    },
+    "runtime": {
+      "max_calls": 64,
+      "max_controls": 1600,
+      "max_controls_per_call": 400
+    },
+    "simulator": {
+      "allow_dirty": true,
+      "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
+      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
+      "task": "relay"
+    },
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "rigo/alphagym_t08.json": {
+    "backend": "alphagym",
+    "policy": {
+      "kind": "oracle"
+    },
+    "runtime": {
+      "max_calls": 48,
+      "max_controls": 72000,
+      "max_controls_per_call": 14000,
+      "max_wall_s": 1800
+    },
+    "simulator": {
+      "allow_dirty": true,
+      "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
+      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
+      "task": "t08"
+    },
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "rigo/alphagym_t08_planner.json": {
+    "backend": "alphagym",
+    "policy": {
+      "kind": "oracle"
+    },
+    "runtime": {
+      "max_calls": 48,
+      "max_controls": 72000,
+      "max_controls_per_call": 14000,
+      "max_wall_s": 1800
+    },
+    "simulator": {
+      "allow_dirty": true,
+      "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
+      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
+      "task": "t08"
+    },
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "profile": "t08-planner"
+    }
+  },
+  "rigo/alphagym_tabletop_open.json": {
+    "backend": "alphagym",
+    "policy": {
+      "kind": "hold"
+    },
+    "runtime": {
+      "max_calls": 64,
+      "max_controls": 7500,
+      "max_controls_per_call": 800
+    },
+    "simulator": {
+      "allow_dirty": true,
+      "runtime_python": "$FIXTURE/workspace/alpha_agent/../alpha_gym/.venv/bin/python",
+      "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1",
+      "source_root": "$FIXTURE/workspace/alpha_agent/../alpha_gym",
+      "task": "open_tabletop"
+    },
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "profile": "manipulation"
+    }
+  },
+  "rigo/libero_smoke.json": {
+    "backend": "libero",
+    "policy": {
+      "actions": [
+        {
+          "args": {
+            "arm": "arm",
+            "position": [
+              2.0,
+              0.0,
+              1.0
+            ]
+          },
+          "tool": "ee_move"
+        },
+        {
+          "args": {
+            "arm": "arm",
+            "mode": "delta",
+            "position": [
+              0.018,
+              0.0,
+              0.0
+            ]
+          },
+          "intent": {
+            "decision": "gather"
+          },
+          "phase": "preview",
+          "tool": "ee_move"
+        },
+        {
+          "args": {
+            "arm": "arm",
+            "mode": "delta",
+            "position": [
+              0.018,
+              0.0,
+              0.0
+            ]
+          },
+          "intent": {
+            "decision": "execute"
+          },
+          "proposal_id": "$last",
+          "tool": "ee_move"
+        }
+      ],
+      "kind": "scripted"
+    },
+    "runtime": {
+      "ceiling": "bounded_auto",
+      "max_calls": 12,
+      "max_controls": 40,
+      "max_controls_per_call": 12,
+      "mode": "bounded_auto",
+      "safety": {
+        "shadow_predictor": "workspace_margin",
+        "workspace": {
+          "frame": "world",
+          "lower_m": [
+            -0.75,
+            -0.75,
+            0.55
+          ],
+          "upper_m": [
+            0.75,
+            0.75,
+            1.65
+          ]
+        }
+      }
+    },
+    "simulator": {
+      "image_size": 96,
+      "runtime_python": "$FIXTURE/workspace/alpha_agent/outputs/rigo-libero-venv/bin/python",
+      "source_root": "$FIXTURE/workspace/alpha_agent/outputs/rigo-libero-source"
+    },
+    "tools": {
+      "disable_providers": [
+        "sam3"
+      ],
+      "profile": "perception"
+    }
+  },
+  "rigo/local_paths.json": {
+    "backend": "alphagym",
+    "policy": {
+      "checkpoint": "$FIXTURE/workspace/alpha_agent/outputs/checkpoint"
+    },
+    "reliability": {
+      "grasp": "$FIXTURE/workspace/alpha_agent/cards/grasp.json"
+    },
+    "simulator": {
+      "runtime_python": "$FIXTURE/home/venvs/worker/bin/python",
+      "source_root": "$FIXTURE/workspace/alpha_agent/../simulator"
+    },
+    "tools": {
+      "providers": {
+        "sam3": {
+          "checkpoint": "$FIXTURE/home/weights/sam3",
+          "source_root": "$FIXTURE/workspace/alpha_agent/../sam3"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "agent/alphagym_mimo_v26.json": {
+    "capabilities": [
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "place"
+    ],
+    "resolved_profile_sha256": "0c1e86651e63c966448fd514ff882a0e2bfc614ff489c606982ef89f2c377574",
+    "tool_profile_sha256": "3f6d1381c74a5a136d3d20b177b843db9caa736a3cf2c00baac861d15d28ba5d"
+  },
+  "agent/alphagym_relay.json": {
+    "capabilities": [
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "place"
+    ],
+    "resolved_profile_sha256": "0c1e86651e63c966448fd514ff882a0e2bfc614ff489c606982ef89f2c377574",
+    "tool_profile_sha256": "3f6d1381c74a5a136d3d20b177b843db9caa736a3cf2c00baac861d15d28ba5d"
+  },
+  "agent/behavior2026_r1pro.json": {
+    "capabilities": [
+      "base_move",
+      "gripper_set"
+    ],
+    "resolved_profile_sha256": "9c44d393cf0037bb37d3a75d1393fb0693062cddebfa2c71e4d57de83692c9fb",
+    "tool_profile_sha256": "85096b9a550513cbbaf135e220202b5fa978314818d4a20376e3259daf49e479"
+  },
+  "agent/rigo_relay.json": {
+    "capabilities": [
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "place"
+    ],
+    "resolved_profile_sha256": "38bffaf81753ac0c886554f4df3b6ca547aa899377c5408af951323eac7483d9",
+    "tool_profile_sha256": "ed10055a108afff3ea35ac82386394edaeb520654ac556d1318ab0769159f12a"
+  },
+  "agent/robocasa365.json": {
+    "capabilities": [
+      "base_move",
+      "ee_move",
+      "gripper_set",
+      "torso_move"
+    ],
+    "resolved_profile_sha256": "97002257cbf73e101f2c572fa927b002b89aa7692c153ff5b14b9710cc408efc",
+    "tool_profile_sha256": "e4d54c063a30c3ec63a9539b6d2e00aa466b2b1dc3af27744a94c9a761b8ca40"
+  },
+  "rigo/alphagym_composition.json": {
+    "capabilities": [
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "place"
+    ],
+    "resolved_profile_sha256": "38bffaf81753ac0c886554f4df3b6ca547aa899377c5408af951323eac7483d9",
+    "tool_profile_sha256": "25b82c4ba16f41ac4ee134d13e0c3e883e11b848ba19dfc5ee1c3756d34dcc31"
+  },
+  "rigo/alphagym_faults.json": {
+    "capabilities": [
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "place"
+    ],
+    "resolved_profile_sha256": "38bffaf81753ac0c886554f4df3b6ca547aa899377c5408af951323eac7483d9",
+    "tool_profile_sha256": "ed10055a108afff3ea35ac82386394edaeb520654ac556d1318ab0769159f12a"
+  },
+  "rigo/alphagym_relay_v2.json": {
+    "capabilities": [
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "place"
+    ],
+    "resolved_profile_sha256": "38bffaf81753ac0c886554f4df3b6ca547aa899377c5408af951323eac7483d9",
+    "tool_profile_sha256": "ed10055a108afff3ea35ac82386394edaeb520654ac556d1318ab0769159f12a"
+  },
+  "rigo/alphagym_t08.json": {
+    "capabilities": [
+      "close",
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "open",
+      "place",
+      "plan_motion",
+      "plan_task"
+    ],
+    "resolved_profile_sha256": "4225f597fd39c201c4bf14748fd9edf5385936b6208a4bcc78b976cbbe9dba54",
+    "tool_profile_sha256": "f78d2710a52c1d36c78b80e993a59e0ea811d178991dd90a37bbf076e5e6c2fc"
+  },
+  "rigo/alphagym_t08_planner.json": {
+    "capabilities": [
+      "close",
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "open",
+      "place",
+      "plan_motion",
+      "plan_task"
+    ],
+    "resolved_profile_sha256": "9b4a01931ab7db2ce73feadf424e732b96d2a3500e358a618e0a9db8a0dc8a30",
+    "tool_profile_sha256": "cffa2e411600325866726dff9980443958704fa67c81e1ed591404e843c072e4"
+  },
+  "rigo/alphagym_tabletop_open.json": {
+    "capabilities": [
+      "ee_move",
+      "grasp",
+      "gripper_set",
+      "place"
+    ],
+    "resolved_profile_sha256": "38bffaf81753ac0c886554f4df3b6ca547aa899377c5408af951323eac7483d9",
+    "tool_profile_sha256": "932f97f25dbd3a02d2d54463364e9caaa0575e5a7e9362fff534680d15bf4850"
+  },
+  "rigo/libero_smoke.json": {
+    "capabilities": [
+      "ee_move",
+      "gripper_set"
+    ],
+    "resolved_profile_sha256": "4183e0120e429baddee2788abdd555f289d42f160caf100caf49c50deaeaefdc",
+    "tool_profile_sha256": "636da1744904e8ec7e09364d2ab8a9b539526fc9a3c2eab859307b94347d2779"
+  }
+}

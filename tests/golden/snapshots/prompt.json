@@ -1,0 +1,31 @@
+{
+  "images": [
+    {
+      "camera": "main",
+      "frame": "world",
+      "height": 3,
+      "observation_id": "obs-0",
+      "width": 4
+    },
+    {
+      "camera": "wrist",
+      "frame": "world",
+      "height": 3,
+      "observation_id": "obs-1",
+      "width": 4
+    },
+    {
+      "camera": "main",
+      "frame": "world",
+      "height": 3,
+      "observation_id": "obs-1",
+      "width": 4
+    }
+  ],
+  "rendered": "[{\"role\": \"system\", \"content\": [{\"type\": \"text\", \"text\": \"Choose one robot tool and emit one JSON object {\\\"tool\\\":\\\"name\\\",\\\"args\\\":{...}}. Emit {\\\"finish\\\":true} to stop. Use current observations and verified tool receipts. Declare intent with decision execute, gather, switch, or recover. For contact actions include an expectation list with predicate and args. Motion can use phase preview and a subsequent commit with proposal_id. Emit {\\\"escalate\\\":true} to end the turn at a safe state. Available tool schemas\\n[{\\\"name\\\":\\\"focus_view\\\",\\\"parameters\\\":{}}]\"}]}, {\"role\": \"user\", \"content\": [{\"type\": \"text\", \"text\": \"{\\\"history\\\":[{\\\"call\\\":{\\\"args\\\":{\\\"camera\\\":\\\"wrist\\\"},\\\"tool\\\":\\\"focus_view\\\"},\\\"receipt\\\":{\\\"observation_id\\\":\\\"obs-0\\\",\\\"status\\\":\\\"ok\\\"}}],\\\"instruction\\\":\\\"Move the fixture arm.\\\",\\\"observation_id\\\":\\\"obs-1\\\",\\\"proprio\\\":[0,0.08],\\\"rigo_context\\\":{\\\"contract\\\":\\\"rigo/v1\\\",\\\"mode\\\":\\\"bounded_auto\\\"},\\\"robot\\\":{\\\"arm\\\":{\\\"bilateral_contact\\\":false,\\\"ee_pose_wxyz\\\":[0.0,0.0,1.0,1,0,0,0],\\\"frame\\\":\\\"world\\\",\\\"gripper_open\\\":true,\\\"gripper_width_m\\\":0.08,\\\"held_ref\\\":null}}}\"}, {\"type\": \"text\", \"text\": \"{\\\"camera\\\":\\\"main\\\",\\\"frame\\\":\\\"world\\\",\\\"height\\\":3,\\\"observation_id\\\":\\\"obs-0\\\",\\\"width\\\":4}\"}, {\"type\": \"image\"}, {\"type\": \"text\", \"text\": \"{\\\"camera\\\":\\\"wrist\\\",\\\"frame\\\":\\\"world\\\",\\\"height\\\":3,\\\"observation_id\\\":\\\"obs-1\\\",\\\"width\\\":4}\"}, {\"type\": \"image\"}, {\"type\": \"text\", \"text\": \"{\\\"camera\\\":\\\"main\\\",\\\"frame\\\":\\\"world\\\",\\\"height\\\":3,\\\"observation_id\\\":\\\"obs-1\\\",\\\"width\\\":4}\"}, {\"type\": \"image\"}]}]",
+  "template_options": {
+    "add_generation_prompt": true,
+    "enable_thinking": true,
+    "tokenize": false
+  }
+}

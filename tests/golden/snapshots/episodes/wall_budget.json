@@ -1,0 +1,315 @@
+{
+  "hosted": {
+    "events": [
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "session.started",
+        "payload": {
+          "managed_ceiling": "bounded_auto",
+          "mode": "bounded_auto"
+        },
+        "request_id": null,
+        "seq": 0,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "observation.captured",
+        "payload": {
+          "observation_id": "obs-0"
+        },
+        "request_id": null,
+        "seq": 1,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "session.finished",
+        "payload": {
+          "calls": 0,
+          "controls": 0,
+          "reason": "wall_budget",
+          "status": "completed"
+        },
+        "request_id": null,
+        "seq": 2,
+        "version": "rigo.event/v1"
+      }
+    ],
+    "file_index": {
+      "evaluator-annex.json": {
+        "bytes": 483,
+        "sha256": "4e2acbe2560bf1f19f6e1d3d11aabb2472179ea8384f8b3eaa9cc0141a4516cc"
+      },
+      "events.jsonl": {
+        "bytes": 761,
+        "sha256": "a2bea651ad15a9721b3f380554d2acf91b4b51cf426dba182681ee95b480836f"
+      },
+      "result.json": {
+        "bytes": 966,
+        "sha256": "a48106159224e3b42b674017add6b1c490a12d2ed8290d0401bb9a1f6248d438"
+      },
+      "trace.json.gz": {
+        "bytes": 3,
+        "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      "worker.stderr.log": {
+        "bytes": 22,
+        "sha256": "bd794a5ab94c877d7647e7637c90252fee7b8333cc5ff3c435f4c010a020e0cd"
+      }
+    },
+    "manifest": {
+      "case": {
+        "id": "wall_budget",
+        "seed": 7,
+        "split": "development",
+        "suite": "alphagym",
+        "task_id": "fixture"
+      },
+      "complete": true,
+      "driver": "python",
+      "episode": "episode",
+      "mode": "bounded_auto",
+      "provenance": {
+        "case_identity_sha256": "654822ce10a9ef35b198f54813cb3099e0ff54c160de9ab369241d7441a8eb9e",
+        "contract": "rigo.contract/v1",
+        "embodiment_sha256": "cc555afd6105f9d8ef9c2086542546f0ab6cb352f12052b41b9558c7dbbae955",
+        "managed_ceiling": "bounded_auto",
+        "mode": "bounded_auto",
+        "prompt_sha256": "bf4e71f0646db627d6f1369981441175901848202a2a1324ae3e358424b81459",
+        "reliability_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "resolved_config": {
+          "backend": "alphagym",
+          "recording": "turns",
+          "runtime": {
+            "max_wall_s": 1
+          }
+        },
+        "simulator": {
+          "backend": "deterministic-fixture",
+          "revision": 1
+        },
+        "step_mode": false,
+        "tool_profile_sha256": "3f6d1381c74a5a136d3d20b177b843db9caa736a3cf2c00baac861d15d28ba5d"
+      },
+      "recording": "turns",
+      "version": "rigo.bundle/v1"
+    }
+  },
+  "mcp": {
+    "call_replies": [
+      {
+        "episode_finished": true,
+        "is_error": true,
+        "observation_id": "obs-0"
+      }
+    ],
+    "finish": {
+      "episode_finished": true,
+      "status": "ok"
+    },
+    "observe": {
+      "cameras": [
+        {
+          "camera_to_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "depth_available": true,
+          "frame": "world",
+          "height": 3,
+          "intrinsics": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "name": "main",
+          "width": 4
+        }
+      ],
+      "id": "obs-0",
+      "instruction": "Move the fixture arm.",
+      "proprio": [
+        0.0,
+        0.08
+      ],
+      "robot": {
+        "arm": {
+          "bilateral_contact": false,
+          "ee_pose_wxyz": [
+            0.0,
+            0.0,
+            1.0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "frame": "world",
+          "gripper_open": true,
+          "gripper_width_m": 0.08
+        }
+      }
+    }
+  },
+  "python_and_mcp": {
+    "native_commands": [],
+    "native_previews": [],
+    "receipts": [
+      {
+        "budgets": {
+          "calls": 64,
+          "controls": 1600,
+          "risk": 1.0
+        },
+        "claims": [],
+        "contract": "rigo.contract/v1",
+        "execution": {
+          "controls": 0,
+          "interventions": [],
+          "stop": "episode_finished"
+        },
+        "observation_id": "obs-0",
+        "reason": "episode_finished",
+        "request_id": "exhausted",
+        "state": "ready",
+        "status": "rejected",
+        "verdicts": [
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "schema",
+            "reason": "not_reached"
+          },
+          {
+            "decision": "deny",
+            "layer": "freshness",
+            "reason": "episode_finished"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "mode",
+            "reason": "not_reached"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "preconditions",
+            "reason": "not_reached"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "feasibility",
+            "reason": "not_reached"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "risk",
+            "reason": "not_reached"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "approval",
+            "reason": "not_reached"
+          }
+        ],
+        "verification": {
+          "checks": [],
+          "hypotheses": [],
+          "verdict": "inconclusive"
+        }
+      }
+    ],
+    "result": {
+      "calls": 0,
+      "case_id": "wall_budget",
+      "case_identity_sha256": "654822ce10a9ef35b198f54813cb3099e0ff54c160de9ab369241d7441a8eb9e",
+      "contract": "rigo.contract/v1",
+      "controls": 0,
+      "embodiment_sha256": "cc555afd6105f9d8ef9c2086542546f0ab6cb352f12052b41b9558c7dbbae955",
+      "evaluator_annex": {
+        "case_id": "wall_budget",
+        "cost": {
+          "calls": 0,
+          "controls": 0
+        },
+        "fault_schedule": [],
+        "fault_schedule_sha256": "87956bd4573ee2e18e1f6655f4ec57b8604b51733aa15695ce6a2d60a79f608a",
+        "initial_faults": [],
+        "legacy_condition": "nominal",
+        "native_score": {
+          "control_steps": 0,
+          "forced_miss": false,
+          "success": false,
+          "terminated": false,
+          "truncated": false
+        },
+        "status": "completed",
+        "turns": [],
+        "version": "rigo.evaluator-annex/v1"
+      },
+      "execution_status": "no_execution",
+      "history": [],
+      "malformed_calls": 0,
+      "managed_ceiling": "bounded_auto",
+      "mode": "bounded_auto",
+      "prompt_sha256": "bf4e71f0646db627d6f1369981441175901848202a2a1324ae3e358424b81459",
+      "reason": "wall_budget",
+      "reliability_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "score": {
+        "control_steps": 0,
+        "forced_miss": false,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "status": "completed",
+      "task_success": false,
+      "termination_reason": "wall_budget",
+      "tool_profile_sha256": "3f6d1381c74a5a136d3d20b177b843db9caa736a3cf2c00baac861d15d28ba5d",
+      "verification": "inconclusive"
+    },
+    "stop_modes": []
+  }
+}

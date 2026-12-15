@@ -1,0 +1,12 @@
+{
+  "backend": "alphagym",
+  "simulator": {
+    "task": "open_tabletop",
+    "source_root": "${alphagym_root}",
+    "runtime_python": "${alphagym_python}",
+    "source_commit": "d7abbc5803aa47a8ebc10ece09efde90f7059ab1"
+  },
+  "tools": {"profile": "manipulation", "disable_providers": ["sam3"]},
+  "runtime": {"max_calls": 64, "max_controls": 7500, "max_controls_per_call": 800},
+  "policy": {"kind": "hold"}
+}

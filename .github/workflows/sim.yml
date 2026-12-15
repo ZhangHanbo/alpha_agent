@@ -1,0 +1,101 @@
+name: Rigo lab simulators
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 19 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rigo-lab-simulators
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    runs-on: [self-hosted, rigo-sim]
+    timeout-minutes: 90
+    env:
+      RIGO_CI_ALPHAGYM_ROOT: ${{ vars.RIGO_SIM_ALPHAGYM_ROOT }}
+      RIGO_CI_ALPHAGYM_PYTHON: ${{ vars.RIGO_SIM_ALPHAGYM_PYTHON }}
+      RIGO_CI_ALPHAGYM_V2_ROOT: ${{ vars.RIGO_SIM_ALPHAGYM_V2_ROOT }}
+      RIGO_CI_ALPHAGYM_V2_PYTHON: ${{ vars.RIGO_SIM_ALPHAGYM_V2_PYTHON }}
+      RIGO_CI_LIBERO_ROOT: ${{ vars.RIGO_SIM_LIBERO_ROOT }}
+      RIGO_CI_LIBERO_PYTHON: ${{ vars.RIGO_SIM_LIBERO_PYTHON }}
+      RIGO_CI_LIBERO_CONFIG_ROOT: ${{ vars.RIGO_SIM_LIBERO_CONFIG_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.11'
+          enable-cache: true
+      - run: uv sync --locked --extra console --group dev
+      - name: Reuse or provision native workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime_root="${RIGO_SIM_RUNTIME_ROOT:-$HOME/rigo-runtimes}"
+          legacy_root="${RIGO_SIM_ALPHAGYM_ROOT:-${RIGO_CI_ALPHAGYM_ROOT:-$runtime_root/alphagym-legacy}}"
+          modern_root="${RIGO_SIM_ALPHAGYM_V2_ROOT:-${RIGO_CI_ALPHAGYM_V2_ROOT:-$runtime_root/alphagym-v2}}"
+          legacy_python="${RIGO_SIM_ALPHAGYM_PYTHON:-${RIGO_CI_ALPHAGYM_PYTHON:-$legacy_root/.venv/bin/python}}"
+          modern_python="${RIGO_SIM_ALPHAGYM_V2_PYTHON:-${RIGO_CI_ALPHAGYM_V2_PYTHON:-$modern_root/.venv/bin/python}}"
+          if [[ ! -d "$legacy_root" || ! -d "$modern_root" || ! -x "$legacy_python" || ! -x "$modern_python" ]]; then
+            echo 'Set the AlphaGym worker checkout and Python paths on this lab runner.' >&2
+            exit 1
+          fi
+          revision="$(uv run --no-sync python -c 'from alpha_agent.rigo.backends.alphagym.common import ALPHAGYM_REVISION; print(ALPHAGYM_REVISION)')"
+          changes="$(git -C "$modern_root" status --porcelain --untracked-files=all -- alpha_gym pyproject.toml)"
+          if [[ "$(git -C "$modern_root" rev-parse HEAD)" != "$revision" || -n "$changes" ]]; then
+            echo "The AlphaGym V2 worker must use clean source at packaged revision $revision." >&2
+            exit 1
+          fi
+          libero_root="${RIGO_SIM_LIBERO_ROOT:-${RIGO_CI_LIBERO_ROOT:-$runtime_root/rigo-libero-source}}"
+          libero_python="${RIGO_SIM_LIBERO_PYTHON:-${RIGO_CI_LIBERO_PYTHON:-$runtime_root/rigo-libero-venv/bin/python}}"
+          libero_config="${RIGO_SIM_LIBERO_CONFIG_ROOT:-${RIGO_CI_LIBERO_CONFIG_ROOT:-$runtime_root/rigo-libero-config}}"
+          if [[ ! -d "$libero_root" || ! -x "$libero_python" || ! -f "$libero_config/config.yaml" ]]; then
+            if [[ "$libero_root" != "$runtime_root/rigo-libero-source" || "$libero_python" != "$runtime_root/rigo-libero-venv/bin/python" || "$libero_config" != "$runtime_root/rigo-libero-config" ]]; then
+              echo 'A configured LIBERO worker is incomplete. Check its paths on the lab runner.' >&2
+              exit 1
+            fi
+            bash deploy/envs/provision_libero.sh "$runtime_root"
+          fi
+          {
+            printf 'RIGO_SIM_ALPHAGYM_ROOT=%s\n' "$legacy_root"
+            printf 'RIGO_SIM_ALPHAGYM_PYTHON=%s\n' "$legacy_python"
+            printf 'RIGO_SIM_ALPHAGYM_V2_ROOT=%s\n' "$modern_root"
+            printf 'RIGO_SIM_ALPHAGYM_V2_PYTHON=%s\n' "$modern_python"
+            printf 'RIGO_SIM_LIBERO_ROOT=%s\n' "$libero_root"
+            printf 'RIGO_SIM_LIBERO_PYTHON=%s\n' "$libero_python"
+            printf 'RIGO_SIM_LIBERO_CONFIG_ROOT=%s\n' "$libero_config"
+          } >> "$GITHUB_ENV"
+      - name: Run native simulator tests
+        env:
+          # Local development overrides must never mask the packaged simulator pin.
+          RIGO_SIM_ALPHAGYM_V2_COMMIT: ''
+          RIGO_SIM_ALPHAGYM_V2_ALLOW_DIRTY: '0'
+        run: uv run --no-sync pytest --strict-markers --fail-on-skip --basetemp "$RUNNER_TEMP/rigo-sim-${{ github.run_id }}" -m 'sim and not gpu and not rpent'
+      - name: Validate written episode bundles
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/rigo-sim-${{ github.run_id }}"
+          test -d "$evidence"
+          validated=0
+          failed=0
+          while IFS= read -r -d '' manifest; do
+            if grep -q '"rigo.bundle/v1"' "$manifest"; then
+              if ! uv run --no-sync alpha-agent rigo validate-bundle "$(dirname "$manifest")"; then
+                failed=$((failed + 1))
+              fi
+              validated=$((validated + 1))
+            fi
+          done < <(find "$evidence" -name manifest.json -print0)
+          test "$validated" -gt 0 && test "$failed" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: rigo-simulator-evidence
+          path: ${{ runner.temp }}/rigo-sim-${{ github.run_id }}/**/manifest.json
+          if-no-files-found: warn

@@ -1,0 +1,41 @@
+{
+  "port": 8780,
+  "token_env": "RIGO_MODEL_TOKEN",
+  "inference_timeout_s": 40,
+  "session_ttl_s": 900,
+  "max_sessions": 1,
+  "models": {
+    "base": {
+      "label": "Qwen 3.5 4B Base",
+      "model": {
+        "source": "Qwen/Qwen3.5-4B",
+        "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+        "device": "cuda:0",
+        "dtype": "bfloat16",
+        "local_files_only": true
+      }
+    },
+    "sft": {
+      "label": "Qwen 3.5 4B SFT",
+      "checkpoint": "./checkpoints/sft/checkpoint-000032",
+      "model": {
+        "source": "Qwen/Qwen3.5-4B",
+        "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+        "device": "cuda:0",
+        "dtype": "bfloat16",
+        "local_files_only": true
+      }
+    },
+    "grpo": {
+      "label": "Qwen 3.5 4B GRPO",
+      "checkpoint": "./checkpoints/grpo/checkpoint-000064",
+      "model": {
+        "source": "Qwen/Qwen3.5-4B",
+        "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+        "device": "cuda:0",
+        "dtype": "bfloat16",
+        "local_files_only": true
+      }
+    }
+  }
+}

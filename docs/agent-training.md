@@ -1,6 +1,51 @@
 # Tool-using robot agents
 
-The `alpha-agent agent` commands freeze evaluation cases, collect verified demonstrations, train a vision-language planner, and report native simulator outcomes. They use the same tool dispatcher for training and evaluation. Install the shared commands with `uv sync --extra agent`. Install the `train` extra in a CUDA-compatible Python environment for the vision-language policy and learner.
+Use `alpha-agent rigo` to freeze evaluation cases, collect verified demonstrations, train a vision-language planner, and report native simulator outcomes. Rigo uses the same verified simulator sessions for collection, training rollouts, and evaluation. Install the shared commands with `uv sync --extra agent`. Install the `train` extra for the learner and use a CUDA-compatible environment for GPU training.
+
+The [mobile household runbook](household-training.md) covers the Rigo Codex teacher, RoboCasa365 source intake, and the held-out BEHAVIOR experiment.
+
+Use `rigo eval` and `rigo collect` for the shared API harness and teacher workflows. An OpenAI-compatible model profile can also serve a trained checkpoint for harness evaluation. [API harness runbook](rigo-harnesses.md)
+
+## Rigo learning workflow
+
+The learner uses flat modules under `alpha_agent/rigo/learn/`. [Learning modules](../alpha_agent/rigo/learn/)
+
+| Modules | Responsibility |
+| --- | --- |
+| `dataset.py`, `demonstrations.py`, `prepare.py` | Indexed datasets, demonstration export and replay, and admission from recorded episodes |
+| `rollouts.py` | Parallel same-reset rollouts, attempt journals, and rollout resume |
+| `sft.py`, `grpo.py`, `sample_replay.py`, `checkpoints.py` | LoRA SFT and GRPO, exact sample replay, and training checkpoint save and restore |
+| `metrics.py`, `report.py` | JSONL metrics, optional TensorBoard scalars, and standalone HTML learning curves |
+
+The rollout application code supplies hosted simulator episodes. GRPO runs each actor through the shared Rigo driver with its own sampling seed. Evaluation uses the VLM checkpoint loader to resolve checkpoint identity and provenance. [Hosted rollouts](../alpha_agent/rigo/app/rollouts.py) · [Shared driver](../alpha_agent/rigo/runtime/drive.py) · [VLM checkpoint loader](../alpha_agent/rigo/drivers/vlm/checkpoint.py)
+
+Use a scripted or oracle policy in `teacher.json` and a model policy in `model.json` with the same simulator, tool profile, and training catalog. Give explicit cases a `partition` and give RoboCasa or BEHAVIOR cases their native `split` as well. The [refactor plan](archive/agent-training-refactor-plan.md) records the design and qualification gates.
+
+```bash
+uv run --extra agent alpha-agent rigo collect --config teacher.json --smoke --output outputs/rigo-demos
+uv run --extra agent alpha-agent rigo prepare-data --config teacher.json \
+  --source outputs/rigo-demos --output outputs/rigo-dataset
+uv run --extra train --extra observe alpha-agent rigo train sft --config model.json \
+  --demonstrations outputs/rigo-dataset --output outputs/rigo-sft --steps 1
+uv run --extra train --extra observe alpha-agent rigo train grpo --config model.json --smoke \
+  --sft-checkpoint outputs/rigo-sft/checkpoint-000001 --rollout-workers 2 \
+  --output outputs/rigo-grpo --steps 1
+uv run --extra agent alpha-agent rigo training-report outputs/rigo-grpo
+uv run --extra train alpha-agent rigo eval --config model.json --split development \
+  --checkpoint outputs/rigo-sft/checkpoint-000001 --record turns --output outputs/rigo-sft-eval
+```
+
+`prepare-data` accepts repeatable `--source` flags for collection runs, verified export directories, and raw episode bundles. Its manifest records the accepted rows, rejected sources, and checksums. For GRPO, each worker owns its simulator and reset. Workers share one model with separate sampling state. The trainer updates only from a complete mixed-reward group. Each member's episode bundle is available in the Rigo Console.
+
+With `--extra observe`, TensorBoard reads the `tensorboard/` directories under `outputs/`. Each run also writes `metrics.jsonl` and supports an offline HTML report. Resume with `--resume CHECKPOINT` and a new output directory. Use `--resume-rollouts PREVIOUS_RUN` to reuse matching journals from an interrupted run, including interruptions before the first optimizer checkpoint. Set `--steps` to the total optimizer step target after restoring.
+
+Run the local LIBERO parity and CPU learning smokes from the repository root after provisioning the simulator and setting its local worker paths. [Worker setup](rigo-v1-runbook.md#configure-local-worker-paths)
+
+```bash
+uv run --extra mcp python scripts/smoke_libero.py --output outputs/libero-rigo-parity
+uv run --extra train --extra observe python scripts/smoke_training.py \
+  --parity-run outputs/libero-rigo-parity --output outputs/libero-rigo-learning
+```
 
 ## Tool profiles
 
@@ -16,7 +61,9 @@ To enable SAM3, install [SAM3 at the pinned source revision](https://github.com/
 
 ## AlphaGym and training
 
-The sample AlphaGym config is [alphagym_relay.json](../alpha_agent/agent/configs/alphagym_relay.json). It expects a clean checkout of AlphaGym at `49a906c440500cedfa97f3fe6a7abb1f5718259a`, with PyBullet and its robot assets installed in the configured interpreter. Clone to an isolated path to preserve ongoing AlphaGym work.
+The legacy AlphaGym Relay oracle runs through the verified Rigo session with the qualified manipulation profile and default budgets. It writes the legacy protocol, trace, and demonstration formats. Legacy model, GRPO, and MCP routes retain their established execution paths.
+
+The examples below use the legacy `alpha-agent agent` CLI. Its sample AlphaGym config expects a clean checkout of AlphaGym at `49a906c440500cedfa97f3fe6a7abb1f5718259a`, with PyBullet and its robot assets installed in the configured interpreter. Clone to an isolated path to preserve ongoing AlphaGym work. [AlphaGym relay config](../alpha_agent/agent/configs/alphagym_relay.json)
 
 ```bash
 git clone --no-local ../alpha_gym outputs/alphagym-pinned
@@ -29,7 +76,7 @@ uv run --extra agent alpha-agent agent collect --config "$alpha_config" --smoke 
 
 The typed oracle uses simulator information to choose actions, and the exported demonstration contains policy-visible inputs and tool outcomes. Only native successes that repeat under replay from the same reset enter the SFT data. Failed episodes remain in the collection report. The default run budget is 1,600 native controls and 64 turns. The train, development, and held-out seed ranges are independent. Each includes both directions and matched nominal and first-grasp-miss conditions. Use repeated `--case-id` flags to qualify specific train or development cases. The output marks this selection as a subset.
 
-Switch `policy.kind` to `model` in a copy of the config for planner comparisons. With no model override, the loader uses [pinned Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a). Point `policy.checkpoint` to a trained adapter directory for evaluation. Use `policy.baseline` to select `qwen-4b`, `guava-4b`, `agenticroborl-sft`, or `mimo-9b`. These presets pin checkpoint sources for shared-interface transfer runs. Verify each model's image and tool template in development before scoring. To set a custom model, specify `policy.model.source` and `policy.model.revision`.
+Switch `policy.kind` to `model` in a copy of the config for planner comparisons. With no model override, the loader uses [pinned Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a). Point `policy.checkpoint` to a trained adapter directory for evaluation. Use `policy.baseline` to select `qwen-4b`, `guava-4b`, `agenticroborl-sft`, or `mimo-9b`. These presets pin checkpoint sources for shared-interface transfer runs. Verify each model's image and tool template in development before scoring. To set a custom model, specify `policy.model.source` and `policy.model.revision`. For MiMo-V2.6 (`XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B`) hybrid Qwen3.5 LoRA targets, `<think>` trace parsing, and QZ Docker/Inspire workflows, start from [alphagym_mimo_v26.json](../alpha_agent/agent/configs/alphagym_mimo_v26.json) and see [the QZ MiMo-V2.6 runbook](qz-mimo-v26.md).
 
 ```bash
 uv run --extra train alpha-agent agent train sft --config "$alpha_config" \
@@ -42,7 +89,7 @@ The GRPO trainer uses four same-reset rollouts by default. Native success is the
 
 ## RoboCasa365 and BEHAVIOR-1K
 
-Use separate simulator environments and set their Python paths in the sample configs. Set `policy.kind` to `hold` for a policy-independent smoke or use a verified checkpoint for the tool-agent run. Use a distinct output directory for each arm.
+These campaign examples use the legacy `alpha-agent agent` CLI. Use separate simulator environments and set their Python paths in the sample configs. Set `policy.kind` to `hold` for a policy-independent smoke or use a verified checkpoint for the tool-agent run. Use a distinct output directory for each arm. [Rigo mobile household workflow](household-training.md)
 
 | Simulator | Provisioning | Full campaign |
 | --- | --- | --- |

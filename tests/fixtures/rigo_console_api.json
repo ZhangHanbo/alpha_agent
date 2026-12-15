@@ -1,0 +1,120 @@
+{
+  "episode": {
+    "evaluator": null,
+    "events": [
+      {
+        "channel": "public",
+        "kind": "call.received",
+        "seq": 0
+      }
+    ],
+    "legacy_messages": [],
+    "manifest": {
+      "complete": true,
+      "driver": null,
+      "ended": null,
+      "mode": null,
+      "schema": null,
+      "version": "rigo.bundle/v1"
+    },
+    "result": {
+      "case_id": "cup",
+      "controls": 2,
+      "score": {
+        "success": true
+      },
+      "status": "completed"
+    },
+    "turns": [
+      {
+        "agent": null,
+        "belief_revision": null,
+        "call": {
+          "request_id": "turn-0",
+          "tool": "focus_view"
+        },
+        "decision": null,
+        "decision_source": null,
+        "frames": {
+          "cam": "/api/frame?run=versioned&episode=00000&frame=a0"
+        },
+        "index": 0,
+        "observation": {
+          "id": "obs-0",
+          "instruction": "Move the cup.",
+          "robot": null
+        },
+        "receipt": {
+          "status": "ok"
+        },
+        "timing": null
+      },
+      {
+        "agent": null,
+        "belief_revision": null,
+        "call": {
+          "request_id": "turn-1",
+          "tool": "grasp"
+        },
+        "decision": null,
+        "decision_source": null,
+        "frames": {
+          "cam": "/api/frame?run=versioned&episode=00000&frame=a1"
+        },
+        "index": 1,
+        "observation": {
+          "id": "obs-1",
+          "instruction": "Move the cup.",
+          "robot": null
+        },
+        "receipt": {
+          "status": "ok"
+        },
+        "timing": null
+      }
+    ],
+    "video_index": {},
+    "videos": {}
+  },
+  "events": [
+    {
+      "channel": "public",
+      "kind": "call.received",
+      "seq": 0
+    }
+  ],
+  "run": {
+    "episodes": [
+      {
+        "case_id": "cup",
+        "complete": true,
+        "episode": "00000",
+        "faults": [],
+        "reason": null,
+        "status": "completed",
+        "success": true,
+        "verdicts": []
+      }
+    ],
+    "missing_cases": [],
+    "summary": {
+      "native_success": {
+        "count": 1,
+        "rate": 1
+      }
+    }
+  },
+  "runs": [
+    {
+      "episodes": 1,
+      "missing": 0,
+      "run": "historical"
+    },
+    {
+      "episodes": 1,
+      "missing": 0,
+      "run": "versioned"
+    }
+  ],
+  "state": {}
+}

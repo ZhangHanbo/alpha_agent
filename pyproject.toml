@@ -6,13 +6,33 @@ readme = "README.md"
 requires-python = ">=3.11,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
+dependencies = ["numpy>=1.24", "jsonschema>=4.18", "pydantic>=2,<3"]
 
 [project.optional-dependencies]
-agent = ["numpy>=1.24", "jsonschema>=4.18", "Pillow>=10", "websockets>=12", "msgpack>=1", "scipy>=1.10"]
-train = ["alpha-agent[agent]", "torch>=2.7", "transformers>=5.5,<6", "peft>=0.18", "safetensors>=0.5"]
+agent = ["Pillow>=10", "websockets>=12", "msgpack>=1", "scipy>=1.10"]
+mcp = ["alpha-agent[agent]", "mcp>=1.28,<2"]
+record = ["imageio-ffmpeg>=0.4.9"]
+console = ["alpha-agent[mcp,record,remote-model]"]
+remote-model = ["alpha-agent[agent]", "httpx>=0.27,<1", "starlette>=0.39,<2", "uvicorn>=0.31,<1"]
+train = ["alpha-agent[agent]", "torch>=2.7", "torchvision>=0.22", "transformers>=5.5,<6", "peft>=0.18", "safetensors>=0.5"]
+observe = ["tensorboard>=2.18,<3"]
+data = ["pyarrow>=16"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "httpx>=0.27,<1",
+    "playwright>=1.51,<2",
+    "ruff>=0.11.13,<0.12",
+    "pyright>=1.1.400,<2",
+    "import-linter>=2.3,<3",
+    "markdown-it-py>=3,<5",
+    "pre-commit>=4.2,<5",
+]
 
 [project.scripts]
 alpha-agent = "alpha_agent.cli:main"
+rigo = "alpha_agent.rigo.interfaces.cli:standalone"
 
 [build-system]
 requires = ["setuptools>=80.9", "wheel"]
@@ -24,6 +44,164 @@ include = ["alpha_agent*"]
 [tool.setuptools.package-data]
 "alpha_agent.integrations.rlinf" = ["configs/*.json", "configs/*.jsonl"]
 "alpha_agent.agent" = ["configs/*.json"]
+"alpha_agent.rigo" = ["configs/*.json"]
+"alpha_agent.rigo.eval" = ["catalogs/*.json"]
+"alpha_agent.rigo.interfaces.console" = ["static/*", "static/vendor/*", "static/js/*.js", "static/js/*/*.js", "static/js/**/*.js"]
+
+[tool.setuptools.data-files]
+"share/alpha-agent/envs" = ["deploy/envs/provision_libero.sh"]
+"share/alpha-agent/rigo" = ["deploy/rigo/remote-models.example.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["error::DeprecationWarning:alpha_agent(\\..*)?$"]
+markers = [
+    "sim: runs a native simulator and needs a provisioned worker",
+    "sim_alphagym: runs the pinned legacy AlphaGym simulator",
+    "sim_alphagym_v2: runs the AlphaGym Runtime V2 simulator",
+    "sim_libero: runs the pinned LIBERO simulator",
+    "gpu: needs GPU compute or staged model weights",
+    "browser: needs a Playwright browser",
+    "training: needs the training extra; runs with CPU wheels in CI",
+    "rpent: needs the optional RPent checkout and its planner runtime",
+    "policy_wire: needs an optional policy runtime such as OpenPI or HIVE",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "E9", "B", "UP", "PERF", "RUF100", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+# RF7 owns resolve_runtime.
+"alpha_agent/integrations/rpent.py" = ["C901"]
+# RF3 owns _normalize_fault.
+"alpha_agent/rigo/eval/faults.py" = ["C901"]
+# RF5 owns validate_bundle.
+"alpha_agent/rigo/recording/commands.py" = ["C901"]
+# RF4 owns execute.
+"alpha_agent/rigo/runtime/tools/providers/hive_pi.py" = ["C901"]
+# RF4 owns check.
+"alpha_agent/rigo/runtime/verify/pre.py" = ["C901"]
+
+[tool.pyright]
+include = [
+    "alpha_agent/rigo/app/config.py",
+    "alpha_agent/rigo/app/plugins",
+    "alpha_agent/rigo/app/inference.py",
+    "alpha_agent/rigo/app/launch.py",
+    "alpha_agent/rigo/app/methods.py",
+    "alpha_agent/rigo/app/preview.py",
+    "alpha_agent/rigo/app/readiness.py",
+    "alpha_agent/rigo/runtime/drive.py",
+    "sdk/alpha_agent_sdk",
+    "alpha_agent/rigo/core",
+    "alpha_agent/rigo/contracts",
+    "alpha_agent/rigo/runtime/session/budgets.py",
+    "alpha_agent/rigo/runtime/session/options.py",
+    "alpha_agent/rigo/runtime/session/proposals.py",
+    "alpha_agent/rigo/runtime/session/state.py",
+    "alpha_agent/rigo/runtime/session/turns.py",
+    "alpha_agent/rigo/runtime/tools/definitions.py",
+    "alpha_agent/rigo/drivers/chat.py",
+    "alpha_agent/rigo/drivers/vlm/remote.py",
+    "alpha_agent/rigo/interfaces/transports/model",
+]
+strict = ["alpha_agent/rigo/core"]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+reportMissingImports = "none"
+
+[tool.importlinter]
+root_package = "alpha_agent"
+
+[[tool.importlinter.contracts]]
+id = "rigo-layers"
+name = "Rigo dependencies flow from interfaces to core"
+type = "layers"
+layers = [
+    # Entry points, app composition modules, and the legacy transport adapters wire concrete interfaces.
+    "(alpha_agent.rigo.interfaces.cli) : (alpha_agent.rigo.interfaces.console) : (alpha_agent.rigo.interfaces.transports) : (alpha_agent.rigo.learn) : (alpha_agent.rigo.experiments) : (alpha_agent.integrations.rpent) : (alpha_agent.harness) : (alpha_agent.agent) : (alpha_agent.rigo.app.harnesses) : (alpha_agent.rigo.app.campaign) : (alpha_agent.rigo.app.external) : (alpha_agent.rigo.app.teacher) : (alpha_agent.rigo.app.training) : (alpha_agent.rigo.app.rollouts) : (alpha_agent.rigo.app.legacy) : (alpha_agent.rigo.app.remote_models) : (alpha_agent.rigo.app.play)",
+    # Application services remain below entry points and concrete bindings.
+    "(alpha_agent.rigo.app.config) : (alpha_agent.rigo.app.registry) : (alpha_agent.rigo.app.session) : (alpha_agent.rigo.app.episodes) : (alpha_agent.rigo.app.drivers) : (alpha_agent.rigo.app.bundles) : (alpha_agent.rigo.app.evaluation) : (alpha_agent.rigo.app.operations) : (alpha_agent.rigo.app.policy) : (alpha_agent.rigo.app.launch) : (alpha_agent.rigo.app.reviews) : (alpha_agent.rigo.app.runs) : (alpha_agent.rigo.app.legacy_config) : (alpha_agent.rigo.app.behavior_stock) : (alpha_agent.rigo.app.plugins) : (alpha_agent.rigo.app.inference) : (alpha_agent.rigo.app.readiness) : (alpha_agent.rigo.app.methods) : (alpha_agent.rigo.app.preview)",
+    "(alpha_agent.rigo.backends) : (alpha_agent.rigo.drivers) : (alpha_agent.rigo.eval)",
+    "(alpha_agent.rigo.runtime) : (alpha_agent.rigo.recording)",
+    "(alpha_agent.rigo.contracts)",
+    "(alpha_agent.rigo.core)",
+]
+ignore_imports = []
+unmatched_ignore_imports_alerting = "warn"
+
+[[tool.importlinter.contracts]]
+id = "rigo-runtime-domain"
+name = "Tool definitions, verification, and belief cannot drive episodes"
+type = "forbidden"
+source_modules = [
+    "alpha_agent.rigo.runtime.tools",
+    "alpha_agent.rigo.runtime.verify",
+    "alpha_agent.rigo.runtime.belief",
+]
+forbidden_modules = [
+    "alpha_agent.rigo.runtime.backend",
+    "alpha_agent.rigo.runtime.decorator",
+    "alpha_agent.rigo.runtime.dispatcher",
+    "alpha_agent.rigo.runtime.drive",
+    "alpha_agent.rigo.runtime.execution",
+    "alpha_agent.rigo.runtime.grounding",
+    "alpha_agent.rigo.runtime.legacy_loop",
+    "alpha_agent.rigo.runtime.legacy_session",
+    "alpha_agent.rigo.runtime.mobile",
+    "alpha_agent.rigo.runtime.observation",
+    "alpha_agent.rigo.runtime.session",
+    "alpha_agent.rigo.runtime.worker",
+    "alpha_agent.rigo.recording",
+]
+
+[[tool.importlinter.contracts]]
+id = "alphagym-legacy-isolated"
+name = "Runtime V2 AlphaGym does not depend on the frozen relay"
+type = "forbidden"
+source_modules = [
+    "alpha_agent.rigo.backends.alphagym.common",
+    "alpha_agent.rigo.backends.alphagym.composition",
+    "alpha_agent.rigo.backends.alphagym.open_tabletop",
+    "alpha_agent.rigo.backends.alphagym.relay",
+    "alpha_agent.rigo.backends.alphagym.runtime",
+    "alpha_agent.rigo.backends.alphagym.skills",
+    "alpha_agent.rigo.backends.alphagym.t08",
+    "alpha_agent.rigo.backends.alphagym.teachers",
+]
+forbidden_modules = ["alpha_agent.rigo.backends.alphagym.legacy_relay"]
+
+[[tool.importlinter.contracts]]
+id = "rigo-harness-boundary"
+name = "Harness uses only the Rigo application, contracts, and transports"
+type = "forbidden"
+source_modules = ["alpha_agent.harness", "alpha_agent.integrations.rpent", "alpha_agent.integrations.harnesses"]
+forbidden_modules = [
+    "alpha_agent.rigo.backends",
+    "alpha_agent.rigo.interfaces.cli",
+    "alpha_agent.rigo.interfaces.console",
+    "alpha_agent.rigo.core",
+    "alpha_agent.rigo.drivers",
+    "alpha_agent.rigo.eval",
+    "alpha_agent.rigo.learn",
+    "alpha_agent.rigo.recording",
+    "alpha_agent.rigo.runtime",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+id = "no-legacy-agent"
+name = "The top-level CLI owns the legacy agent entry point"
+type = "forbidden"
+source_modules = ["alpha_agent.rigo", "alpha_agent.harness", "alpha_agent.integrations"]
+forbidden_modules = ["alpha_agent.agent"]
+allow_indirect_imports = true
+ignore_imports = []
+unmatched_ignore_imports_alerting = "warn"

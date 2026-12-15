@@ -1,0 +1,36 @@
+{
+  "alphagym_root": "../alpha_gym",
+  "alphagym_python": "../alpha_gym/.venv/bin/python",
+  "alphagym_source_commit": "a79c191b9b063f86c5b446019120f548570d1b6f",
+  "alphagym_allow_dirty": false,
+  "api_models": {
+    "commercial-vlm": {
+      "transport": "codex_cli",
+      "images": true,
+      "tool_calls": true,
+      "timeout_s": 180,
+      "model": "gpt-6.3-astra",
+      "revision": "codex-0.177.4/gpt-6.3-astra"
+    },
+    "qwen3.5-4b": {
+      "transport": "vllm",
+      "base_url": "http://127.0.0.1:18751/v1",
+      "model": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "images": true,
+      "tool_calls": true,
+      "temperature": 0,
+      "max_tokens": 256,
+      "timeout_s": 150
+    },
+    "hosted-example": {
+      "transport": "commercial_api",
+      "base_url": "https://example.invalid/v1",
+      "model": "replace-with-deployment-id",
+      "revision": "replace-with-revision",
+      "key_env": "RIGO_COMMERCIAL_API_KEY",
+      "images": true,
+      "tool_calls": true
+    }
+  }
+}

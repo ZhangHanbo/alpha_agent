@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=80.9"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rigo-lab-model"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[project.entry-points."alpha_agent.plugins.v1"]
+"lab.model" = "lab_model:Factory"
+
+[tool.setuptools]
+packages = ["lab_model"]
+
+[tool.setuptools.package-data]
+lab_model = ["rigo.json"]

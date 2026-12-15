@@ -1,0 +1,13 @@
+# Allow only the files needed by deploy/plugins/Dockerfile.
+**
+!deploy/
+deploy/**
+!deploy/plugins/
+deploy/plugins/**
+!deploy/plugins/Dockerfile
+!deploy/plugins/worker.py
+!sdk/
+sdk/**
+!sdk/alpha_agent_sdk/
+sdk/alpha_agent_sdk/**
+!sdk/alpha_agent_sdk/__init__.py

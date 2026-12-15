@@ -16,3 +16,4 @@ dist/
 *.pem
 *.key
 .hf_token
+/rigo.local.json

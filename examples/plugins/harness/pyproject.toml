@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=80.9"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rigo-lab-harness"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[project.entry-points."alpha_agent.plugins.v1"]
+"lab.harness" = "lab_harness:Factory"
+
+[tool.setuptools]
+packages = ["lab_harness"]
+
+[tool.setuptools.package-data]
+lab_harness = ["rigo.json"]

@@ -1,0 +1,28 @@
+{
+  "alphagym_root": "../alpha_gym",
+  "alphagym_python": "../alpha_gym/.venv/bin/python",
+  "alphagym_legacy_root": "outputs/alphagym-pinned",
+  "alphagym_legacy_python": "../alpha_gym/.venv/bin/python",
+  "alphagym_allow_dirty": true,
+  "libero_root": "outputs/rigo-libero-source",
+  "libero_python": "outputs/rigo-libero-venv/bin/python",
+  "model_servers": {
+    "lab": {"transport": "ssh", "ssh_host": "rigo-gpu", "remote_port": 8780, "forwarded_port": 18780, "token_env": "RIGO_MODEL_TOKEN"}
+  },
+  "model_profiles": {
+    "local-vlm": {
+      "method": "model",
+      "label": "Local base VLM",
+      "stage": "base",
+      "model": {"source": "./outputs/rigo-models/base", "device": "cpu", "dtype": "float32"}
+    },
+    "gpu-base": {
+      "method": "remote_model",
+      "label": "GPU base VLM",
+      "stage": "base",
+      "server": "lab",
+      "model_id": "base",
+      "expected_model_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

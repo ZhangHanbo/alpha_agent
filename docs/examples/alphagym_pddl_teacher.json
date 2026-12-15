@@ -1,0 +1,24 @@
+{
+  "config_version": 1,
+  "backend": "alphagym",
+  "simulator": {
+    "env_id": "playground.franka",
+    "env_task": "block_transfer",
+    "source_root": "${alphagym_root}",
+    "runtime_python": "${alphagym_python}",
+    "source_commit": "${alphagym_source_commit}",
+    "pddlstream": true,
+    "franka_cartesian_step_m": 0.008
+  },
+  "tools": {
+    "profile": "t08-planner",
+    "include": ["plan_task", "ee_move", "gripper_set"],
+    "disable_providers": ["sam3"]
+  },
+  "teacher": {
+    "kind": "pddlstream",
+    "student_tools": {"profile": "motion", "include": ["ee_move", "gripper_set"]}
+  },
+  "runtime": {"max_calls": 32, "max_controls": 1600, "max_controls_per_call": 400, "max_wall_s": 180},
+  "recording": "turns"
+}

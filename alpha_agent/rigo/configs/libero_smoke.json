@@ -1,0 +1,38 @@
+{
+  "backend": "libero",
+  "simulator": {
+    "source_root": "${libero_root}",
+    "runtime_python": "${libero_python}",
+    "image_size": 96
+  },
+  "tools": {"profile": "perception", "disable_providers": ["sam3"]},
+  "runtime": {
+    "mode": "bounded_auto",
+    "ceiling": "bounded_auto",
+    "max_calls": 12,
+    "max_controls": 40,
+    "max_controls_per_call": 12,
+    "safety": {
+      "workspace": {"frame": "world", "lower_m": [-0.75, -0.75, 0.55], "upper_m": [0.75, 0.75, 1.65]},
+      "shadow_predictor": "workspace_margin"
+    }
+  },
+  "policy": {
+    "kind": "scripted",
+    "actions": [
+      {"tool": "ee_move", "args": {"arm": "arm", "position": [2.0, 0.0, 1.0]}},
+      {
+        "tool": "ee_move",
+        "args": {"arm": "arm", "mode": "delta", "position": [0.018, 0.0, 0.0]},
+        "phase": "preview",
+        "intent": {"decision": "gather"}
+      },
+      {
+        "tool": "ee_move",
+        "args": {"arm": "arm", "mode": "delta", "position": [0.018, 0.0, 0.0]},
+        "proposal_id": "$last",
+        "intent": {"decision": "execute"}
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "htm-LICENSE": {
+    "name": "htm",
+    "version": "3.1.1",
+    "url": "https://cdn.jsdelivr.net/npm/htm@3.1.1/LICENSE",
+    "sha256": "740725f7252e750af735d0028cc534970772f513331e9f68150fede8fb3ce00f"
+  },
+  "htm.js": {
+    "name": "htm",
+    "version": "3.1.1",
+    "url": "https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.module.js",
+    "sha256": "ab33dd3f38059b9be4d5f5350128eefb2356639c4e0bbe9d9e8b3ba75847e9e4"
+  },
+  "preact-LICENSE": {
+    "name": "preact",
+    "version": "10.26.4",
+    "url": "https://cdn.jsdelivr.net/npm/preact@10.26.4/LICENSE",
+    "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
+  },
+  "preact-hooks.js": {
+    "name": "preact",
+    "version": "10.26.4",
+    "url": "https://cdn.jsdelivr.net/npm/preact@10.26.4/hooks/dist/hooks.module.js",
+    "sha256": "030b23383be4d7f67b38ff5a653e529070a2b0ba6a96383bb0b09e939919f2d3",
+    "local_change": "Import Preact from the packaged ES module."
+  },
+  "preact.js": {
+    "name": "preact",
+    "version": "10.26.4",
+    "url": "https://cdn.jsdelivr.net/npm/preact@10.26.4/dist/preact.module.js",
+    "sha256": "2ce1b7b810fc14cda3f4242e636311b5a5e6d5a6cb1f3274fe948fe3bba3d32e"
+  },
+  "uPlot-LICENSE": {
+    "name": "uplot",
+    "version": "1.6.32",
+    "url": "https://cdn.jsdelivr.net/npm/uplot@1.6.32/LICENSE",
+    "sha256": "8f989229699b4fe2f1a0432d0e9edc338a8a911e250e2d1b01ecd770a5f5b1bd"
+  },
+  "uPlot.css": {
+    "name": "uplot",
+    "version": "1.6.32",
+    "url": "https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css",
+    "sha256": "df630c6a8d6f8eeaff264b50f73ce5b114f646ffd9a0bb74f049b0a00135fa04"
+  },
+  "uPlot.js": {
+    "name": "uplot",
+    "version": "1.6.32",
+    "url": "https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.esm.js",
+    "sha256": "5dd9b3281aa64b461b42d9945f6adb2649d346502b12281a9ae0d46599a80eba"
+  }
+}

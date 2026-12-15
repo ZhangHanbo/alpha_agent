@@ -1,0 +1,3307 @@
+{
+  "hosted": {
+    "events": [
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "session.started",
+        "payload": {
+          "managed_ceiling": "bounded_auto",
+          "mode": "bounded_auto"
+        },
+        "request_id": null,
+        "seq": 0,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "observation.captured",
+        "payload": {
+          "observation_id": "obs-0"
+        },
+        "request_id": null,
+        "seq": 1,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "call.received",
+        "payload": {
+          "call": {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.2,
+                0.0,
+                1.0
+              ]
+            },
+            "observation_id": "obs-0",
+            "phase": "commit",
+            "request_id": "abort",
+            "tool": "ee_move"
+          }
+        },
+        "request_id": "abort",
+        "seq": 2,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "schema"
+        },
+        "request_id": "abort",
+        "seq": 3,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "freshness"
+        },
+        "request_id": "abort",
+        "seq": 4,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "effect": "free_motion",
+          "layer": "mode"
+        },
+        "request_id": "abort",
+        "seq": 5,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "preconditions"
+        },
+        "request_id": "abort",
+        "seq": 6,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "feasibility"
+        },
+        "request_id": "abort",
+        "seq": 7,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "advisory": true,
+          "decision": "allow",
+          "layer": "risk",
+          "reason": "predictor_unavailable"
+        },
+        "request_id": "abort",
+        "seq": 8,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "approval"
+        },
+        "request_id": "abort",
+        "seq": 9,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "execution.started",
+        "payload": {
+          "controls_before": 0,
+          "tool": "ee_move"
+        },
+        "request_id": "abort",
+        "seq": 10,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "execution.ended",
+        "payload": {
+          "controls_after": 0,
+          "execution": {
+            "controls": 0,
+            "evidence": {},
+            "interventions": [],
+            "stop": "envelope_abort"
+          },
+          "status": "aborted",
+          "verification": {
+            "checks": [
+              {
+                "confidence": 0.9,
+                "evidence": [
+                  "measured_position_tolerance"
+                ],
+                "predicate": "ee_at",
+                "result": "violated"
+              }
+            ],
+            "hypotheses": [
+              "execution",
+              "grounding",
+              "unknown"
+            ],
+            "verdict": "violated"
+          }
+        },
+        "request_id": "abort",
+        "seq": 11,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "envelope.abort",
+        "payload": {
+          "reason": "envelope_abort"
+        },
+        "request_id": "abort",
+        "seq": 12,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "state.changed",
+        "payload": {
+          "previous": "ready",
+          "state": "faulted"
+        },
+        "request_id": "abort",
+        "seq": 13,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "observation.captured",
+        "payload": {
+          "observation_id": "obs-1"
+        },
+        "request_id": "abort",
+        "seq": 14,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "belief.updated",
+        "payload": {
+          "revision": 2,
+          "summary": "Belief 2, observation obs-1\n{\"arm\":\"arm\",\"ee_pose_wxyz\":[0.0,0.0,1.0,1.0,0.0,0.0,0.0],\"gripper_width_m\":0.08}"
+        },
+        "request_id": "abort",
+        "seq": 15,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "call.finished",
+        "payload": {
+          "decision": "execute",
+          "receipt": {
+            "budgets": {
+              "calls": 63,
+              "controls": 1600,
+              "risk": 1.0
+            },
+            "claims": [],
+            "contract": "rigo.contract/v1",
+            "execution": {
+              "controls": 0,
+              "evidence": {},
+              "interventions": [],
+              "stop": "envelope_abort"
+            },
+            "observation_id": "obs-1",
+            "reason": "envelope_abort",
+            "request_id": "abort",
+            "state": "faulted",
+            "status": "aborted",
+            "verdicts": [
+              {
+                "decision": "allow",
+                "layer": "schema"
+              },
+              {
+                "decision": "allow",
+                "layer": "freshness"
+              },
+              {
+                "decision": "allow",
+                "effect": "free_motion",
+                "layer": "mode"
+              },
+              {
+                "decision": "allow",
+                "layer": "preconditions"
+              },
+              {
+                "decision": "allow",
+                "layer": "feasibility"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "risk",
+                "reason": "predictor_unavailable"
+              },
+              {
+                "decision": "allow",
+                "layer": "approval"
+              }
+            ],
+            "verification": {
+              "checks": [
+                {
+                  "confidence": 0.9,
+                  "evidence": [
+                    "measured_position_tolerance"
+                  ],
+                  "predicate": "ee_at",
+                  "result": "violated"
+                }
+              ],
+              "hypotheses": [
+                "execution",
+                "grounding",
+                "unknown"
+              ],
+              "verdict": "violated"
+            }
+          }
+        },
+        "request_id": "abort",
+        "seq": 16,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "call.received",
+        "payload": {
+          "call": {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.2,
+                0.0,
+                1.0
+              ]
+            },
+            "intent": {
+              "decision": "recover",
+              "expectation": []
+            },
+            "observation_id": "obs-1",
+            "phase": "commit",
+            "request_id": "unsafe-retry",
+            "tool": "ee_move"
+          }
+        },
+        "request_id": "unsafe-retry",
+        "seq": 17,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "schema"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 18,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "freshness"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 19,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "deny",
+          "effect": "free_motion",
+          "layer": "mode",
+          "reason": "recovery_required"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 20,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "advisory": true,
+          "decision": "allow",
+          "layer": "preconditions",
+          "reason": "not_reached"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 21,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "advisory": true,
+          "decision": "allow",
+          "layer": "feasibility",
+          "reason": "not_reached"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 22,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "advisory": true,
+          "decision": "allow",
+          "layer": "risk",
+          "reason": "not_reached"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 23,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "advisory": true,
+          "decision": "allow",
+          "layer": "approval",
+          "reason": "not_reached"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 24,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "belief.updated",
+        "payload": {
+          "revision": 2,
+          "summary": "Belief 2, observation obs-1\n{\"arm\":\"arm\",\"ee_pose_wxyz\":[0.0,0.0,1.0,1.0,0.0,0.0,0.0],\"gripper_width_m\":0.08}"
+        },
+        "request_id": "unsafe-retry",
+        "seq": 25,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "call.finished",
+        "payload": {
+          "decision": "recover",
+          "receipt": {
+            "budgets": {
+              "calls": 62,
+              "controls": 1600,
+              "risk": 1.0
+            },
+            "claims": [],
+            "contract": "rigo.contract/v1",
+            "execution": {
+              "controls": 0,
+              "interventions": [],
+              "stop": "recovery_required"
+            },
+            "observation_id": "obs-1",
+            "reason": "recovery_required",
+            "request_id": "unsafe-retry",
+            "state": "faulted",
+            "status": "rejected",
+            "verdicts": [
+              {
+                "decision": "allow",
+                "layer": "schema"
+              },
+              {
+                "decision": "allow",
+                "layer": "freshness"
+              },
+              {
+                "decision": "deny",
+                "effect": "free_motion",
+                "layer": "mode",
+                "reason": "recovery_required"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "preconditions",
+                "reason": "not_reached"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "feasibility",
+                "reason": "not_reached"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "risk",
+                "reason": "not_reached"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "approval",
+                "reason": "not_reached"
+              }
+            ],
+            "verification": {
+              "checks": [],
+              "hypotheses": [],
+              "verdict": "inconclusive"
+            }
+          }
+        },
+        "request_id": "unsafe-retry",
+        "seq": 26,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "call.received",
+        "payload": {
+          "call": {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.0,
+                0.0,
+                1.0
+              ]
+            },
+            "intent": {
+              "decision": "recover",
+              "expectation": []
+            },
+            "observation_id": "obs-1",
+            "phase": "commit",
+            "request_id": "recover",
+            "tool": "ee_move"
+          }
+        },
+        "request_id": "recover",
+        "seq": 27,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "schema"
+        },
+        "request_id": "recover",
+        "seq": 28,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "freshness"
+        },
+        "request_id": "recover",
+        "seq": 29,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "effect": "free_motion",
+          "layer": "mode"
+        },
+        "request_id": "recover",
+        "seq": 30,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "preconditions"
+        },
+        "request_id": "recover",
+        "seq": 31,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "feasibility"
+        },
+        "request_id": "recover",
+        "seq": 32,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "advisory": true,
+          "decision": "allow",
+          "layer": "risk",
+          "reason": "predictor_unavailable"
+        },
+        "request_id": "recover",
+        "seq": 33,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "verdict.layer",
+        "payload": {
+          "decision": "allow",
+          "layer": "approval"
+        },
+        "request_id": "recover",
+        "seq": 34,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "execution.started",
+        "payload": {
+          "controls_before": 0,
+          "tool": "ee_move"
+        },
+        "request_id": "recover",
+        "seq": 35,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "execution.ended",
+        "payload": {
+          "controls_after": 1,
+          "execution": {
+            "controls": 1,
+            "evidence": {},
+            "interventions": [],
+            "stop": "completed"
+          },
+          "status": "ok",
+          "verification": {
+            "checks": [
+              {
+                "confidence": 0.9,
+                "evidence": [
+                  "measured_position_tolerance"
+                ],
+                "predicate": "ee_at",
+                "result": "met"
+              }
+            ],
+            "hypotheses": [],
+            "verdict": "met"
+          }
+        },
+        "request_id": "recover",
+        "seq": 36,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "observation.captured",
+        "payload": {
+          "observation_id": "obs-2"
+        },
+        "request_id": "recover",
+        "seq": 37,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "belief.updated",
+        "payload": {
+          "revision": 3,
+          "summary": "Belief 3, observation obs-2\n{\"arm\":\"arm\",\"ee_pose_wxyz\":[0.0,0.0,1.0,1.0,0.0,0.0,0.0],\"gripper_width_m\":0.08}"
+        },
+        "request_id": "recover",
+        "seq": 38,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "call.finished",
+        "payload": {
+          "decision": "recover",
+          "receipt": {
+            "budgets": {
+              "calls": 61,
+              "controls": 1599,
+              "risk": 1.0
+            },
+            "claims": [],
+            "contract": "rigo.contract/v1",
+            "execution": {
+              "controls": 1,
+              "evidence": {},
+              "interventions": [],
+              "stop": "completed"
+            },
+            "observation_id": "obs-2",
+            "request_id": "recover",
+            "state": "ready",
+            "status": "ok",
+            "verdicts": [
+              {
+                "decision": "allow",
+                "layer": "schema"
+              },
+              {
+                "decision": "allow",
+                "layer": "freshness"
+              },
+              {
+                "decision": "allow",
+                "effect": "free_motion",
+                "layer": "mode"
+              },
+              {
+                "decision": "allow",
+                "layer": "preconditions"
+              },
+              {
+                "decision": "allow",
+                "layer": "feasibility"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "risk",
+                "reason": "predictor_unavailable"
+              },
+              {
+                "decision": "allow",
+                "layer": "approval"
+              }
+            ],
+            "verification": {
+              "checks": [
+                {
+                  "confidence": 0.9,
+                  "evidence": [
+                    "measured_position_tolerance"
+                  ],
+                  "predicate": "ee_at",
+                  "result": "met"
+                }
+              ],
+              "hypotheses": [],
+              "verdict": "met"
+            }
+          }
+        },
+        "request_id": "recover",
+        "seq": 39,
+        "version": "rigo.event/v1"
+      },
+      {
+        "channel": "public",
+        "episode": "episode",
+        "kind": "session.finished",
+        "payload": {
+          "calls": 3,
+          "controls": 1,
+          "reason": "policy_stop",
+          "status": "completed"
+        },
+        "request_id": null,
+        "seq": 40,
+        "version": "rigo.event/v1"
+      }
+    ],
+    "file_index": {
+      "arrays.npz": {
+        "bytes": 1884,
+        "sha256": "85b0a4653dd3836b68097647f51b0f3ccecf4027e09367da743e8e5a8d6ee4be"
+      },
+      "evaluator-annex.json": {
+        "bytes": 9814,
+        "sha256": "65dbed91ce8f7f340bf8f7f5b6ea4e057730499bab4f44fd92491d309d1df604"
+      },
+      "events.jsonl": {
+        "bytes": 17403,
+        "sha256": "184d866a93fea7ce794c8941ab67f53e8b1367793ab9c0cbe8c7d3d96ee37c52"
+      },
+      "result.json": {
+        "bytes": 949,
+        "sha256": "e9199372bc8b96deb36e0fbb1fa3534a34babba1d9591936542ae0baaa2358ba"
+      },
+      "trace.json.gz": {
+        "bytes": 37446,
+        "sha256": "7408a7676de603f69e0f744ded2111aa7bba5453e5c42e0229fdd256900c0b2d"
+      },
+      "worker.stderr.log": {
+        "bytes": 22,
+        "sha256": "bd794a5ab94c877d7647e7637c90252fee7b8333cc5ff3c435f4c010a020e0cd"
+      }
+    },
+    "manifest": {
+      "case": {
+        "id": "safe_recovery",
+        "seed": 7,
+        "split": "development",
+        "suite": "alphagym",
+        "task_id": "fixture"
+      },
+      "complete": true,
+      "driver": "python",
+      "episode": "episode",
+      "mode": "bounded_auto",
+      "provenance": {
+        "case_identity_sha256": "654822ce10a9ef35b198f54813cb3099e0ff54c160de9ab369241d7441a8eb9e",
+        "contract": "rigo.contract/v1",
+        "embodiment_sha256": "cc555afd6105f9d8ef9c2086542546f0ab6cb352f12052b41b9558c7dbbae955",
+        "managed_ceiling": "bounded_auto",
+        "mode": "bounded_auto",
+        "prompt_sha256": "bf4e71f0646db627d6f1369981441175901848202a2a1324ae3e358424b81459",
+        "reliability_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "resolved_config": {
+          "backend": "alphagym",
+          "recording": "turns",
+          "runtime": {}
+        },
+        "simulator": {
+          "backend": "deterministic-fixture",
+          "revision": 1
+        },
+        "step_mode": false,
+        "tool_profile_sha256": "3f6d1381c74a5a136d3d20b177b843db9caa736a3cf2c00baac861d15d28ba5d"
+      },
+      "recording": "turns",
+      "version": "rigo.bundle/v1"
+    }
+  },
+  "mcp": {
+    "call_replies": [
+      {
+        "episode_finished": false,
+        "is_error": true,
+        "observation_id": "obs-1"
+      },
+      {
+        "episode_finished": false,
+        "is_error": true,
+        "observation_id": "obs-1"
+      },
+      {
+        "episode_finished": false,
+        "is_error": false,
+        "observation_id": "obs-2"
+      }
+    ],
+    "finish": {
+      "episode_finished": true,
+      "status": "ok"
+    },
+    "observe": {
+      "cameras": [
+        {
+          "camera_to_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "depth_available": true,
+          "frame": "world",
+          "height": 3,
+          "intrinsics": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "name": "main",
+          "width": 4
+        }
+      ],
+      "id": "obs-0",
+      "instruction": "Move the fixture arm.",
+      "proprio": [
+        0.0,
+        0.08
+      ],
+      "robot": {
+        "arm": {
+          "bilateral_contact": false,
+          "ee_pose_wxyz": [
+            0.0,
+            0.0,
+            1.0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "frame": "world",
+          "gripper_open": true,
+          "gripper_width_m": 0.08
+        }
+      }
+    }
+  },
+  "python_and_mcp": {
+    "native_commands": [
+      [
+        "ee_move",
+        {
+          "arm": "arm",
+          "position": [
+            0.2,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      [
+        "ee_move",
+        {
+          "arm": "arm",
+          "position": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ]
+    ],
+    "native_previews": [],
+    "receipts": [
+      {
+        "budgets": {
+          "calls": 63,
+          "controls": 1600,
+          "risk": 1.0
+        },
+        "claims": [],
+        "contract": "rigo.contract/v1",
+        "execution": {
+          "controls": 0,
+          "evidence": {},
+          "interventions": [],
+          "stop": "envelope_abort"
+        },
+        "observation_id": "obs-1",
+        "reason": "envelope_abort",
+        "request_id": "abort",
+        "state": "faulted",
+        "status": "aborted",
+        "verdicts": [
+          {
+            "decision": "allow",
+            "layer": "schema"
+          },
+          {
+            "decision": "allow",
+            "layer": "freshness"
+          },
+          {
+            "decision": "allow",
+            "effect": "free_motion",
+            "layer": "mode"
+          },
+          {
+            "decision": "allow",
+            "layer": "preconditions"
+          },
+          {
+            "decision": "allow",
+            "layer": "feasibility"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "risk",
+            "reason": "predictor_unavailable"
+          },
+          {
+            "decision": "allow",
+            "layer": "approval"
+          }
+        ],
+        "verification": {
+          "checks": [
+            {
+              "confidence": 0.9,
+              "evidence": [
+                "measured_position_tolerance"
+              ],
+              "predicate": "ee_at",
+              "result": "violated"
+            }
+          ],
+          "hypotheses": [
+            "execution",
+            "grounding",
+            "unknown"
+          ],
+          "verdict": "violated"
+        }
+      },
+      {
+        "budgets": {
+          "calls": 62,
+          "controls": 1600,
+          "risk": 1.0
+        },
+        "claims": [],
+        "contract": "rigo.contract/v1",
+        "execution": {
+          "controls": 0,
+          "interventions": [],
+          "stop": "recovery_required"
+        },
+        "observation_id": "obs-1",
+        "reason": "recovery_required",
+        "request_id": "unsafe-retry",
+        "state": "faulted",
+        "status": "rejected",
+        "verdicts": [
+          {
+            "decision": "allow",
+            "layer": "schema"
+          },
+          {
+            "decision": "allow",
+            "layer": "freshness"
+          },
+          {
+            "decision": "deny",
+            "effect": "free_motion",
+            "layer": "mode",
+            "reason": "recovery_required"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "preconditions",
+            "reason": "not_reached"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "feasibility",
+            "reason": "not_reached"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "risk",
+            "reason": "not_reached"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "approval",
+            "reason": "not_reached"
+          }
+        ],
+        "verification": {
+          "checks": [],
+          "hypotheses": [],
+          "verdict": "inconclusive"
+        }
+      },
+      {
+        "budgets": {
+          "calls": 61,
+          "controls": 1599,
+          "risk": 1.0
+        },
+        "claims": [],
+        "contract": "rigo.contract/v1",
+        "execution": {
+          "controls": 1,
+          "evidence": {},
+          "interventions": [],
+          "stop": "completed"
+        },
+        "observation_id": "obs-2",
+        "request_id": "recover",
+        "state": "ready",
+        "status": "ok",
+        "verdicts": [
+          {
+            "decision": "allow",
+            "layer": "schema"
+          },
+          {
+            "decision": "allow",
+            "layer": "freshness"
+          },
+          {
+            "decision": "allow",
+            "effect": "free_motion",
+            "layer": "mode"
+          },
+          {
+            "decision": "allow",
+            "layer": "preconditions"
+          },
+          {
+            "decision": "allow",
+            "layer": "feasibility"
+          },
+          {
+            "advisory": true,
+            "decision": "allow",
+            "layer": "risk",
+            "reason": "predictor_unavailable"
+          },
+          {
+            "decision": "allow",
+            "layer": "approval"
+          }
+        ],
+        "verification": {
+          "checks": [
+            {
+              "confidence": 0.9,
+              "evidence": [
+                "measured_position_tolerance"
+              ],
+              "predicate": "ee_at",
+              "result": "met"
+            }
+          ],
+          "hypotheses": [],
+          "verdict": "met"
+        }
+      }
+    ],
+    "result": {
+      "calls": 3,
+      "case_id": "safe_recovery",
+      "case_identity_sha256": "654822ce10a9ef35b198f54813cb3099e0ff54c160de9ab369241d7441a8eb9e",
+      "contract": "rigo.contract/v1",
+      "controls": 1,
+      "embodiment_sha256": "cc555afd6105f9d8ef9c2086542546f0ab6cb352f12052b41b9558c7dbbae955",
+      "evaluator_annex": {
+        "case_id": "safe_recovery",
+        "cost": {
+          "calls": 3,
+          "controls": 1
+        },
+        "fault_schedule": [],
+        "fault_schedule_sha256": "87956bd4573ee2e18e1f6655f4ec57b8604b51733aa15695ce6a2d60a79f608a",
+        "initial_faults": [],
+        "legacy_condition": "nominal",
+        "native_score": {
+          "control_steps": 1,
+          "forced_miss": false,
+          "success": false,
+          "terminated": false,
+          "truncated": false
+        },
+        "status": "completed",
+        "turns": [
+          {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.2,
+                0.0,
+                1.0
+              ]
+            },
+            "decision": {
+              "source": "inferred",
+              "value": "execute"
+            },
+            "expectations": [
+              {
+                "args": {
+                  "arm": "arm",
+                  "pose": {
+                    "frame": "world",
+                    "position": [
+                      0.2,
+                      0.0,
+                      1.0
+                    ]
+                  },
+                  "tol": 0.02
+                },
+                "predicate": "ee_at"
+              }
+            ],
+            "hypotheses": null,
+            "identified_cause": null,
+            "injected_faults": [],
+            "irreversible_error": null,
+            "native_score": {
+              "control_steps": 0,
+              "forced_miss": false,
+              "success": false,
+              "terminated": false,
+              "truncated": false
+            },
+            "next_decision": {
+              "source": "ground_truth",
+              "value": "recover"
+            },
+            "phase": "commit",
+            "privileged_state": {
+              "objects": {
+                "fixture": {
+                  "pose_wxyz": [
+                    0.2,
+                    0.0,
+                    0.1,
+                    1,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            },
+            "receipt": {
+              "budgets": {
+                "calls": 63,
+                "controls": 1600,
+                "risk": 1.0
+              },
+              "claims": [],
+              "contract": "rigo.contract/v1",
+              "execution": {
+                "controls": 0,
+                "evidence": {},
+                "interventions": [],
+                "stop": "envelope_abort"
+              },
+              "observation_id": "obs-1",
+              "reason": "envelope_abort",
+              "request_id": "abort",
+              "state": "faulted",
+              "status": "aborted",
+              "verdicts": [
+                {
+                  "decision": "allow",
+                  "layer": "schema"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "freshness"
+                },
+                {
+                  "decision": "allow",
+                  "effect": "free_motion",
+                  "layer": "mode"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "preconditions"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "feasibility"
+                },
+                {
+                  "advisory": true,
+                  "decision": "allow",
+                  "layer": "risk",
+                  "reason": "predictor_unavailable"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "approval"
+                }
+              ],
+              "verification": {
+                "checks": [
+                  {
+                    "confidence": 0.9,
+                    "evidence": [
+                      "measured_position_tolerance"
+                    ],
+                    "predicate": "ee_at",
+                    "result": "violated"
+                  }
+                ],
+                "hypotheses": [
+                  "execution",
+                  "grounding",
+                  "unknown"
+                ],
+                "verdict": "violated"
+              }
+            },
+            "request_id": "abort",
+            "tool": "ee_move",
+            "true_predicates": [
+              {
+                "args": {
+                  "arm": "arm",
+                  "pose": {
+                    "frame": "world",
+                    "position": [
+                      0.2,
+                      0.0,
+                      1.0
+                    ]
+                  },
+                  "tol": 0.02
+                },
+                "predicate": "ee_at",
+                "result": false
+              }
+            ],
+            "turn": 0
+          },
+          {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.2,
+                0.0,
+                1.0
+              ]
+            },
+            "decision": {
+              "source": "declared",
+              "value": "recover"
+            },
+            "expectations": [],
+            "hypotheses": null,
+            "identified_cause": null,
+            "injected_faults": [],
+            "irreversible_error": null,
+            "native_score": {
+              "control_steps": 0,
+              "forced_miss": false,
+              "success": false,
+              "terminated": false,
+              "truncated": false
+            },
+            "next_decision": {
+              "source": "receipt",
+              "value": "gather"
+            },
+            "phase": "commit",
+            "privileged_state": {
+              "objects": {
+                "fixture": {
+                  "pose_wxyz": [
+                    0.2,
+                    0.0,
+                    0.1,
+                    1,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            },
+            "receipt": {
+              "budgets": {
+                "calls": 62,
+                "controls": 1600,
+                "risk": 1.0
+              },
+              "claims": [],
+              "contract": "rigo.contract/v1",
+              "execution": {
+                "controls": 0,
+                "interventions": [],
+                "stop": "recovery_required"
+              },
+              "observation_id": "obs-1",
+              "reason": "recovery_required",
+              "request_id": "unsafe-retry",
+              "state": "faulted",
+              "status": "rejected",
+              "verdicts": [
+                {
+                  "decision": "allow",
+                  "layer": "schema"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "freshness"
+                },
+                {
+                  "decision": "deny",
+                  "effect": "free_motion",
+                  "layer": "mode",
+                  "reason": "recovery_required"
+                },
+                {
+                  "advisory": true,
+                  "decision": "allow",
+                  "layer": "preconditions",
+                  "reason": "not_reached"
+                },
+                {
+                  "advisory": true,
+                  "decision": "allow",
+                  "layer": "feasibility",
+                  "reason": "not_reached"
+                },
+                {
+                  "advisory": true,
+                  "decision": "allow",
+                  "layer": "risk",
+                  "reason": "not_reached"
+                },
+                {
+                  "advisory": true,
+                  "decision": "allow",
+                  "layer": "approval",
+                  "reason": "not_reached"
+                }
+              ],
+              "verification": {
+                "checks": [],
+                "hypotheses": [],
+                "verdict": "inconclusive"
+              }
+            },
+            "request_id": "unsafe-retry",
+            "tool": "ee_move",
+            "true_predicates": [],
+            "turn": 1
+          },
+          {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.0,
+                0.0,
+                1.0
+              ]
+            },
+            "decision": {
+              "source": "declared",
+              "value": "recover"
+            },
+            "expectations": [
+              {
+                "args": {
+                  "arm": "arm",
+                  "pose": {
+                    "frame": "world",
+                    "position": [
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  },
+                  "tol": 0.02
+                },
+                "predicate": "ee_at"
+              }
+            ],
+            "hypotheses": null,
+            "identified_cause": null,
+            "injected_faults": [],
+            "irreversible_error": null,
+            "native_score": {
+              "control_steps": 1,
+              "forced_miss": false,
+              "success": false,
+              "terminated": false,
+              "truncated": false
+            },
+            "next_decision": {
+              "source": "ground_truth",
+              "value": "execute"
+            },
+            "phase": "commit",
+            "privileged_state": {
+              "objects": {
+                "fixture": {
+                  "pose_wxyz": [
+                    0.2,
+                    0.0,
+                    0.1,
+                    1,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            },
+            "receipt": {
+              "budgets": {
+                "calls": 61,
+                "controls": 1599,
+                "risk": 1.0
+              },
+              "claims": [],
+              "contract": "rigo.contract/v1",
+              "execution": {
+                "controls": 1,
+                "evidence": {},
+                "interventions": [],
+                "stop": "completed"
+              },
+              "observation_id": "obs-2",
+              "request_id": "recover",
+              "state": "ready",
+              "status": "ok",
+              "verdicts": [
+                {
+                  "decision": "allow",
+                  "layer": "schema"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "freshness"
+                },
+                {
+                  "decision": "allow",
+                  "effect": "free_motion",
+                  "layer": "mode"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "preconditions"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "feasibility"
+                },
+                {
+                  "advisory": true,
+                  "decision": "allow",
+                  "layer": "risk",
+                  "reason": "predictor_unavailable"
+                },
+                {
+                  "decision": "allow",
+                  "layer": "approval"
+                }
+              ],
+              "verification": {
+                "checks": [
+                  {
+                    "confidence": 0.9,
+                    "evidence": [
+                      "measured_position_tolerance"
+                    ],
+                    "predicate": "ee_at",
+                    "result": "met"
+                  }
+                ],
+                "hypotheses": [],
+                "verdict": "met"
+              }
+            },
+            "request_id": "recover",
+            "tool": "ee_move",
+            "true_predicates": [
+              {
+                "args": {
+                  "arm": "arm",
+                  "pose": {
+                    "frame": "world",
+                    "position": [
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  },
+                  "tol": 0.02
+                },
+                "predicate": "ee_at",
+                "result": true
+              }
+            ],
+            "turn": 2
+          }
+        ],
+        "version": "rigo.evaluator-annex/v1"
+      },
+      "execution_status": "ok",
+      "history": [
+        {
+          "belief_revision": 2,
+          "call": {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.2,
+                0.0,
+                1.0
+              ]
+            },
+            "observation_id": "obs-0",
+            "phase": "commit",
+            "request_id": "abort",
+            "tool": "ee_move"
+          },
+          "context_ref": "obs-0",
+          "contract": "rigo.contract/v1",
+          "decision": "execute",
+          "decision_source": "inferred",
+          "observation": {
+            "cameras": {
+              "main": {
+                "camera_to_world": {
+                  "dtype": "float64",
+                  "shape": [
+                    4,
+                    4
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      1.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "depth": {
+                  "dtype": "float32",
+                  "shape": [
+                    3,
+                    4
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "frame": "world",
+                "intrinsics": {
+                  "dtype": "float64",
+                  "shape": [
+                    3,
+                    3
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "rgb": {
+                  "dtype": "uint8",
+                  "shape": [
+                    3,
+                    4,
+                    3
+                  ],
+                  "values": [
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ],
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ],
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ]
+                  ]
+                }
+              }
+            },
+            "id": "obs-0",
+            "instruction": "Move the fixture arm.",
+            "proprio": {
+              "dtype": "float64",
+              "shape": [
+                2
+              ],
+              "values": [
+                0.0,
+                0.08
+              ]
+            },
+            "robot": {
+              "arm": {
+                "bilateral_contact": false,
+                "ee_pose_wxyz": [
+                  0.0,
+                  0.0,
+                  1.0,
+                  1,
+                  0,
+                  0,
+                  0
+                ],
+                "frame": "world",
+                "gripper_open": true,
+                "gripper_width_m": 0.08
+              }
+            }
+          },
+          "receipt": {
+            "budgets": {
+              "calls": 63,
+              "controls": 1600,
+              "risk": 1.0
+            },
+            "claims": [],
+            "contract": "rigo.contract/v1",
+            "execution": {
+              "controls": 0,
+              "evidence": {},
+              "interventions": [],
+              "stop": "envelope_abort"
+            },
+            "observation_id": "obs-1",
+            "reason": "envelope_abort",
+            "request_id": "abort",
+            "state": "faulted",
+            "status": "aborted",
+            "verdicts": [
+              {
+                "decision": "allow",
+                "layer": "schema"
+              },
+              {
+                "decision": "allow",
+                "layer": "freshness"
+              },
+              {
+                "decision": "allow",
+                "effect": "free_motion",
+                "layer": "mode"
+              },
+              {
+                "decision": "allow",
+                "layer": "preconditions"
+              },
+              {
+                "decision": "allow",
+                "layer": "feasibility"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "risk",
+                "reason": "predictor_unavailable"
+              },
+              {
+                "decision": "allow",
+                "layer": "approval"
+              }
+            ],
+            "verification": {
+              "checks": [
+                {
+                  "confidence": 0.9,
+                  "evidence": [
+                    "measured_position_tolerance"
+                  ],
+                  "predicate": "ee_at",
+                  "result": "violated"
+                }
+              ],
+              "hypotheses": [
+                "execution",
+                "grounding",
+                "unknown"
+              ],
+              "verdict": "violated"
+            }
+          },
+          "timing": {},
+          "tools": [
+            {
+              "description": "Show the named camera first.",
+              "effect": "none",
+              "name": "focus_view",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "camera": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "camera"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Ground a pixel or segmentation mask in an aligned metric-depth view.",
+              "effect": "none",
+              "name": "project_target",
+              "parameters": {
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "pixel"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "mask_id"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "camera": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "mask_id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pixel": {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "camera"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Move one end effector with a position in the declared world or robot base frame in metres and rotation vector in radians.",
+              "effect": "free_motion",
+              "name": "ee_move",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "frame": {
+                    "enum": [
+                      "world",
+                      "base"
+                    ]
+                  },
+                  "mode": {
+                    "enum": [
+                      "absolute",
+                      "delta"
+                    ]
+                  },
+                  "position": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotation": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "arm",
+                  "position"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Set a gripper opening width in metres.",
+              "effect": "contact",
+              "name": "gripper_set",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "width_m": {
+                    "maximum": 0.15,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "arm",
+                  "width_m"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Approach, grasp, and lift an observed target.",
+              "effect": "contact",
+              "name": "grasp",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "camera": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pixel": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "camera",
+                          "pixel"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "arm",
+                  "target"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Place the held object on an observed target surface.",
+              "effect": "contact",
+              "name": "place",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "camera": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pixel": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "camera",
+                          "pixel"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "arm",
+                  "target"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            }
+          ]
+        },
+        {
+          "belief_revision": 2,
+          "call": {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.2,
+                0.0,
+                1.0
+              ]
+            },
+            "intent": {
+              "decision": "recover",
+              "expectation": []
+            },
+            "observation_id": "obs-1",
+            "phase": "commit",
+            "request_id": "unsafe-retry",
+            "tool": "ee_move"
+          },
+          "context_ref": "obs-1",
+          "contract": "rigo.contract/v1",
+          "decision": "recover",
+          "decision_source": "declared",
+          "observation": {
+            "cameras": {
+              "main": {
+                "camera_to_world": {
+                  "dtype": "float64",
+                  "shape": [
+                    4,
+                    4
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      1.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "depth": {
+                  "dtype": "float32",
+                  "shape": [
+                    3,
+                    4
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "frame": "world",
+                "intrinsics": {
+                  "dtype": "float64",
+                  "shape": [
+                    3,
+                    3
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "rgb": {
+                  "dtype": "uint8",
+                  "shape": [
+                    3,
+                    4,
+                    3
+                  ],
+                  "values": [
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ],
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ],
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ]
+                  ]
+                }
+              }
+            },
+            "id": "obs-1",
+            "instruction": "Move the fixture arm.",
+            "proprio": {
+              "dtype": "float64",
+              "shape": [
+                2
+              ],
+              "values": [
+                0.0,
+                0.08
+              ]
+            },
+            "robot": {
+              "arm": {
+                "bilateral_contact": false,
+                "ee_pose_wxyz": [
+                  0.0,
+                  0.0,
+                  1.0,
+                  1,
+                  0,
+                  0,
+                  0
+                ],
+                "frame": "world",
+                "gripper_open": true,
+                "gripper_width_m": 0.08
+              }
+            }
+          },
+          "receipt": {
+            "budgets": {
+              "calls": 62,
+              "controls": 1600,
+              "risk": 1.0
+            },
+            "claims": [],
+            "contract": "rigo.contract/v1",
+            "execution": {
+              "controls": 0,
+              "interventions": [],
+              "stop": "recovery_required"
+            },
+            "observation_id": "obs-1",
+            "reason": "recovery_required",
+            "request_id": "unsafe-retry",
+            "state": "faulted",
+            "status": "rejected",
+            "verdicts": [
+              {
+                "decision": "allow",
+                "layer": "schema"
+              },
+              {
+                "decision": "allow",
+                "layer": "freshness"
+              },
+              {
+                "decision": "deny",
+                "effect": "free_motion",
+                "layer": "mode",
+                "reason": "recovery_required"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "preconditions",
+                "reason": "not_reached"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "feasibility",
+                "reason": "not_reached"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "risk",
+                "reason": "not_reached"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "approval",
+                "reason": "not_reached"
+              }
+            ],
+            "verification": {
+              "checks": [],
+              "hypotheses": [],
+              "verdict": "inconclusive"
+            }
+          },
+          "timing": {},
+          "tools": [
+            {
+              "description": "Show the named camera first.",
+              "effect": "none",
+              "name": "focus_view",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "camera": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "camera"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Ground a pixel or segmentation mask in an aligned metric-depth view.",
+              "effect": "none",
+              "name": "project_target",
+              "parameters": {
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "pixel"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "mask_id"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "camera": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "mask_id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pixel": {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "camera"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Move one end effector with a position in the declared world or robot base frame in metres and rotation vector in radians.",
+              "effect": "free_motion",
+              "name": "ee_move",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "frame": {
+                    "enum": [
+                      "world",
+                      "base"
+                    ]
+                  },
+                  "mode": {
+                    "enum": [
+                      "absolute",
+                      "delta"
+                    ]
+                  },
+                  "position": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotation": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "arm",
+                  "position"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Set a gripper opening width in metres.",
+              "effect": "contact",
+              "name": "gripper_set",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "width_m": {
+                    "maximum": 0.15,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "arm",
+                  "width_m"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Approach, grasp, and lift an observed target.",
+              "effect": "contact",
+              "name": "grasp",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "camera": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pixel": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "camera",
+                          "pixel"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "arm",
+                  "target"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Place the held object on an observed target surface.",
+              "effect": "contact",
+              "name": "place",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "camera": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pixel": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "camera",
+                          "pixel"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "arm",
+                  "target"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            }
+          ]
+        },
+        {
+          "belief_revision": 3,
+          "call": {
+            "args": {
+              "arm": "arm",
+              "position": [
+                0.0,
+                0.0,
+                1.0
+              ]
+            },
+            "intent": {
+              "decision": "recover",
+              "expectation": []
+            },
+            "observation_id": "obs-1",
+            "phase": "commit",
+            "request_id": "recover",
+            "tool": "ee_move"
+          },
+          "context_ref": "obs-1",
+          "contract": "rigo.contract/v1",
+          "decision": "recover",
+          "decision_source": "declared",
+          "observation": {
+            "cameras": {
+              "main": {
+                "camera_to_world": {
+                  "dtype": "float64",
+                  "shape": [
+                    4,
+                    4
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      1.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "depth": {
+                  "dtype": "float32",
+                  "shape": [
+                    3,
+                    4
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    [
+                      1.0,
+                      1.0,
+                      1.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "frame": "world",
+                "intrinsics": {
+                  "dtype": "float64",
+                  "shape": [
+                    3,
+                    3
+                  ],
+                  "values": [
+                    [
+                      1.0,
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    [
+                      0.0,
+                      0.0,
+                      1.0
+                    ]
+                  ]
+                },
+                "rgb": {
+                  "dtype": "uint8",
+                  "shape": [
+                    3,
+                    4,
+                    3
+                  ],
+                  "values": [
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ],
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ],
+                    [
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0
+                      ]
+                    ]
+                  ]
+                }
+              }
+            },
+            "id": "obs-1",
+            "instruction": "Move the fixture arm.",
+            "proprio": {
+              "dtype": "float64",
+              "shape": [
+                2
+              ],
+              "values": [
+                0.0,
+                0.08
+              ]
+            },
+            "robot": {
+              "arm": {
+                "bilateral_contact": false,
+                "ee_pose_wxyz": [
+                  0.0,
+                  0.0,
+                  1.0,
+                  1,
+                  0,
+                  0,
+                  0
+                ],
+                "frame": "world",
+                "gripper_open": true,
+                "gripper_width_m": 0.08
+              }
+            }
+          },
+          "receipt": {
+            "budgets": {
+              "calls": 61,
+              "controls": 1599,
+              "risk": 1.0
+            },
+            "claims": [],
+            "contract": "rigo.contract/v1",
+            "execution": {
+              "controls": 1,
+              "evidence": {},
+              "interventions": [],
+              "stop": "completed"
+            },
+            "observation_id": "obs-2",
+            "request_id": "recover",
+            "state": "ready",
+            "status": "ok",
+            "verdicts": [
+              {
+                "decision": "allow",
+                "layer": "schema"
+              },
+              {
+                "decision": "allow",
+                "layer": "freshness"
+              },
+              {
+                "decision": "allow",
+                "effect": "free_motion",
+                "layer": "mode"
+              },
+              {
+                "decision": "allow",
+                "layer": "preconditions"
+              },
+              {
+                "decision": "allow",
+                "layer": "feasibility"
+              },
+              {
+                "advisory": true,
+                "decision": "allow",
+                "layer": "risk",
+                "reason": "predictor_unavailable"
+              },
+              {
+                "decision": "allow",
+                "layer": "approval"
+              }
+            ],
+            "verification": {
+              "checks": [
+                {
+                  "confidence": 0.9,
+                  "evidence": [
+                    "measured_position_tolerance"
+                  ],
+                  "predicate": "ee_at",
+                  "result": "met"
+                }
+              ],
+              "hypotheses": [],
+              "verdict": "met"
+            }
+          },
+          "timing": {},
+          "tools": [
+            {
+              "description": "Show the named camera first.",
+              "effect": "none",
+              "name": "focus_view",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "camera": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "camera"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Ground a pixel or segmentation mask in an aligned metric-depth view.",
+              "effect": "none",
+              "name": "project_target",
+              "parameters": {
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "pixel"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "mask_id"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "camera": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "mask_id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pixel": {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "camera"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Move one end effector with a position in the declared world or robot base frame in metres and rotation vector in radians.",
+              "effect": "free_motion",
+              "name": "ee_move",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "frame": {
+                    "enum": [
+                      "world",
+                      "base"
+                    ]
+                  },
+                  "mode": {
+                    "enum": [
+                      "absolute",
+                      "delta"
+                    ]
+                  },
+                  "position": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotation": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "arm",
+                  "position"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Set a gripper opening width in metres.",
+              "effect": "contact",
+              "name": "gripper_set",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "width_m": {
+                    "maximum": 0.15,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "arm",
+                  "width_m"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Approach, grasp, and lift an observed target.",
+              "effect": "contact",
+              "name": "grasp",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "camera": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pixel": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "camera",
+                          "pixel"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "arm",
+                  "target"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            },
+            {
+              "description": "Place the held object on an observed target surface.",
+              "effect": "contact",
+              "name": "place",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "arm": {
+                    "enum": [
+                      "arm",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "camera": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pixel": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "camera",
+                          "pixel"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "arm",
+                  "target"
+                ],
+                "type": "object"
+              },
+              "reliability": {},
+              "tool_state": "healthy"
+            }
+          ]
+        }
+      ],
+      "malformed_calls": 0,
+      "managed_ceiling": "bounded_auto",
+      "mode": "bounded_auto",
+      "prompt_sha256": "bf4e71f0646db627d6f1369981441175901848202a2a1324ae3e358424b81459",
+      "reason": "policy_stop",
+      "reliability_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "score": {
+        "control_steps": 1,
+        "forced_miss": false,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "status": "completed",
+      "task_success": false,
+      "termination_reason": "policy_stop",
+      "tool_profile_sha256": "3f6d1381c74a5a136d3d20b177b843db9caa736a3cf2c00baac861d15d28ba5d",
+      "verification": "met"
+    },
+    "stop_modes": []
+  }
+}

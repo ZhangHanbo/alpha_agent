@@ -1,0 +1,15 @@
+{
+  "config_version": 1,
+  "backend": "alphagym",
+  "simulator": {
+    "env_id": "playground.franka",
+    "env_task": "block_transfer",
+    "source_root": "${alphagym_root}",
+    "runtime_python": "${alphagym_python}",
+    "source_commit": "${alphagym_source_commit}"
+  },
+  "harness": {"kind": "cap"},
+  "model": {"profile": "household-api"},
+  "tools": {"profile": "matched-arm"},
+  "recording": "turns"
+}

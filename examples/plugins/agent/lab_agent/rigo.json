@@ -1,0 +1,23 @@
+{
+  "contract": "rigo.plugin/v1",
+  "id": "lab.agent",
+  "kind": "agent",
+  "label": "Select a camera",
+  "backends": [
+    "alphagym"
+  ],
+  "permissions": [
+    "observation",
+    "propose"
+  ],
+  "tools": [
+    "focus_view"
+  ],
+  "settings": {
+    "camera": {
+      "type": "string",
+      "label": "Preferred camera",
+      "default": "base_0_rgb"
+    }
+  }
+}

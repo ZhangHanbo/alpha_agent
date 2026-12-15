@@ -1,0 +1,15 @@
+{
+  "backend": "alphagym",
+  "simulator": {
+    "env_id": "benchmark.robocasa365",
+    "env_task": "RestockBowls",
+    "source_root": "${alphagym_root}",
+    "runtime_python": "${alphagym_python}",
+    "source_commit": "${alphagym_source_commit}",
+    "mobile_household": true
+  },
+  "tools": {"profile": "mobile-household", "exclude": ["segment"]},
+  "runtime": {"max_calls": 96, "max_controls": 2000, "max_controls_per_call": 300, "max_wall_s": 300},
+  "recording": "turns",
+  "cases": [{"id": "restock-bowls-0", "task_id": "RestockBowls", "seed": 0, "split": "pretrain", "partition": "development"}]
+}
