@@ -5,7 +5,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 from uuid import uuid4
 
-from alpha_agent_sdk.contracts import ExperimentConfig, HARNESS_V2
+from alpha_agent_sdk.contracts import ExperimentConfig, HARNESS_V2, HARNESS_V3
 
 from ...core.digest import fingerprint
 from ...core.jsonio import compact_json, json_value, read_json, write_new_json
@@ -28,8 +28,7 @@ def _selection(values, name, expected):
     return items
 
 
-def _inputs(source, overrides):
-    raw, path = _load(source)
+def _inputs(raw, path, overrides):
     if not isinstance(raw, dict):
         raise ValueError("Expected a v2 experiment object")
     unknown = set(raw) - {field.name for field in fields(ExperimentConfig)}
@@ -158,8 +157,22 @@ class RunFiles:
         return data
 
 
+def plan(source, *, local, registry):
+    from .trial_evaluation import schedule
+
+    raw, path = _load(source)
+    return schedule(raw, path, local, registry)[0]
+
+
 def run(source, *, local, components, registry, output, prepare, role="task_debugging", prepared=None, **overrides):
-    config, path = _inputs(source, overrides)
+    raw, path = _load(source)
+    if isinstance(raw, dict) and raw.get("contract") == HARNESS_V3:
+        from .trial_evaluation import evaluate
+
+        if prepare or prepared is not None or overrides:
+            raise ValueError("Set V3 task bindings, seeds and trial limits in the experiment config")
+        return evaluate(raw, path, local, registry, components, output)
+    config, path = _inputs(raw, path, overrides)
     if prepare and role not in ("task_debugging", "development"):
         raise ValueError("Preparation role must be task_debugging or development")
     prior = _prepared(prepared, config)

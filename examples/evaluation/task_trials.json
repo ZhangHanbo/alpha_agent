@@ -1,0 +1,7 @@
+{
+  "contract": "rigo.harness/v3",
+  "harness": {"name": "aspire", "settings": {"max_attempts": 3}},
+  "model": "research",
+  "tasks": [{"environment": "playground.franka", "task": "block_transfer"}],
+  "evaluation": {"profile": "budget_matched", "budgets": [0, 2, 6], "num_test_trials": 2}
+}

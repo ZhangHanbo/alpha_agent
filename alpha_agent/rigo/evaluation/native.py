@@ -1,4 +1,4 @@
-"""Bind the v2 host to the existing verified simulator session and isolated ctx runner."""
+"""Bind the evaluation host to the existing verified simulator session and isolated ctx runner."""
 
 from collections.abc import Mapping
 from contextlib import ExitStack
@@ -48,7 +48,7 @@ def native_tools(config):
 
 
 class NativeBackend:
-    """One existing Rigo HostedEpisode per v2 trial. Its native result stays evaluator-only."""
+    """One existing Rigo HostedEpisode per trial. Its native result stays evaluator-only."""
 
     def __init__(self, config, tools, directory, *, frame_sink=None):
         self.config = deepcopy(config)
@@ -60,6 +60,8 @@ class NativeBackend:
         self.remaining_budget = {}
         self.reset_digest = None
         self.control_contract = None
+        # Direct actions and ctx.call() both pass through the host's metered tool port.
+        self.evidence_complete = self.config.get("evaluation_contract") == "rigo.harness/v3"
 
     def begin_episode(self, episode_id, trial_id):
         self.trial_scope = (episode_id, trial_id)
@@ -89,7 +91,7 @@ class NativeBackend:
                 {**self.config, "tools": canonical_profile(self.config.get("tools", "manipulation"))},
                 case,
                 self.directory,
-                driver="rigo.harness/v2",
+                driver=self.config.get("evaluation_contract", "rigo.harness/v2"),
                 frame_sink=self.frame_sink,
                 trial_scope=self.trial_scope,
             )
@@ -151,3 +153,11 @@ class NativeBackend:
                 self.hosted.finish("trial_end")
         finally:
             self.stack.close()
+        if self.evidence_complete and hasattr(self, "directory"):
+            return {
+                "videos": [
+                    {"camera": clip.stem, "path": str(clip.relative_to(self.root.parent))}
+                    for clip in sorted((self.directory / "video").glob("*.mp4"))
+                    if clip.stat().st_size
+                ]
+            }

@@ -1,4 +1,4 @@
-"""Run a catalog-approved wheel in the existing isolated Rigo worker, through v2 ports."""
+"""Run a catalog-approved wheel in the existing isolated Rigo worker, through host-owned trial ports."""
 
 from collections.abc import Mapping
 from contextlib import nullcontext
@@ -80,6 +80,8 @@ class IsolatedHarness:
             revisions_verifiable=False,
         )
 
+    _program_spec = staticmethod(_program_spec)
+
     def run_episode(self, episode, model, tools, *, artifact=None, experience=None, settings=None):
         spec, worker = self.package.spec, self.catalog.worker
         if worker is None:
@@ -118,7 +120,7 @@ class IsolatedHarness:
                 view = episode.observe()
                 view["tools"] = [s for s in tools.specs if s["name"] in permitted]
                 if "run_policy" in spec.tools:
-                    view["tools"].append(_program_spec(permitted))
+                    view["tools"].append(self._program_spec(permitted))
                 view["last_receipt"] = last
                 proposal = driver.act(view, []).call
                 if proposal is None:
@@ -130,13 +132,51 @@ class IsolatedHarness:
                 if name == "run_policy":
                     from jsonschema import Draft202012Validator
 
-                    if not Draft202012Validator(_program_spec(permitted)["parameters"]).is_valid(args):
+                    if not Draft202012Validator(self._program_spec(permitted)["parameters"]).is_valid(args):
                         raise ValueError("A plugin sequence must use only declared tools")
                     result = episode.run_policy(
-                        {"skill_program": args["skill_program"]}, mode=args.get("mode", "continue")
+                        {"skill_program": args["skill_program"]}, **({"mode": args["mode"]} if "mode" in args else {})
                     )
                     last = {"status": "ok" if result.get("program_ok") else "failed", "error": result.get("error")}
                 else:
                     last = episode.call(name, args, observation_id=view["observation"]["id"])["receipt"]
         episode.finish()
         return {"extension": self.package.identity, "audit": "private_program_changes_unobservable"}
+
+
+class IsolatedHarnessV3(IsolatedHarness):
+    """A pinned plugin may propose declared actions on the current trial. No restart capability."""
+
+    def describe(self):
+        from alpha_agent_sdk.contracts.v3 import HarnessSpecV3
+
+        spec = self.package.spec
+        settings = {
+            key: {"type": field.type, "title": field.label, "default": field.default}
+            for key, field in spec.settings.items()
+        }
+        return HarnessSpecV3(
+            spec.id,
+            f"{self.package.version}+{self.package.digest}",
+            implementation="rigo.plugin/v1",
+            label=spec.label,
+            supported_environments=tuple("libero-pro" if key == "libero" else key for key in spec.backends),
+            settings_schema={"type": "object", "properties": settings, "additionalProperties": False},
+            default_settings=spec.options({}),
+            requires_images="images" in spec.permissions,
+            requires_model="inference" in spec.permissions,
+        )
+
+    def bind_trial(self, *, seed):
+        if seed is not None:
+            self.seed = seed
+
+    @staticmethod
+    def _program_spec(tools):
+        proposal = _program_spec(tools)
+        proposal["description"] = "Propose a sequence of declared actions on the active trial."
+        del proposal["parameters"]["properties"]["mode"]
+        return proposal
+
+    def run_trial(self, trial, model, tools, *, artifact=None, experience=None, settings=None):
+        return super().run_episode(trial, model, tools, artifact=artifact, experience=experience, settings=settings)

@@ -78,11 +78,40 @@ def _extensions(config, args, path):
     return config
 
 
+def run_v3(args):
+    """Both batch and matrix evaluation use the same portable schedule."""
+    from alpha_agent_sdk import Rigo
+
+    if (
+        any(
+            getattr(args, key, None)
+            for key in (
+                "smoke",
+                "qualification",
+                "record",
+                "checkpoint",
+                "plugin",
+                "profile",
+                "task_plugin",
+                "case_id",
+            )
+        )
+        or getattr(args, "split", "development") != "development"
+    ):
+        raise ValueError("Set V3 methods, budgets, partitions and case selectors in the config")
+    service = Rigo(local=args.local).evaluation
+    plan = service.plan(args.config) if args.dry_run else service.evaluate(args.config, output=args.output)
+    print(json.dumps(plan.to_dict(), indent=2, allow_nan=False))
+    return 0 if args.dry_run or plan.status == "completed" else 1
+
+
 def run(args):
     path = args.config.expanduser().absolute()
     if args.output is None and not getattr(args, "dry_run", False):
         raise ValueError("--output is required unless --dry-run is specified")
     mapping = read_json(path)
+    if args.command == "eval" and isinstance(mapping, dict) and mapping.get("contract") == "rigo.harness/v3":
+        return run_v3(args)
     if args.command == "eval" and isinstance(mapping, dict) and {"rigo_config", "method"} <= mapping.keys():
         if args.plugin or args.profile or args.task_plugin:
             raise ValueError("Select plugins using a simulator preset")

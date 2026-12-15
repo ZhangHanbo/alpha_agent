@@ -14,7 +14,8 @@ def register(commands):
     live.set_defaults(handler=observe)
     matrix = commands.add_parser("matrix", help="Run paired Franka development cases")
     matrix.add_argument("--output", type=Path, required=True)
-    matrix.add_argument("--groups", default="ABCD")
+    matrix.add_argument("--config", type=Path, help="V3 Task and Trial schedule, optionally with a budget sequence")
+    matrix.add_argument("--groups")
     matrix.add_argument("--dry-run", action="store_true")
     matrix.set_defaults(handler=run)
     summary = commands.add_parser("matrix-report", help="Verify paired episode bundles across independent batches")
@@ -34,7 +35,13 @@ def observe(args):
 def run(args):
     from ...app.matrix import run_matrix
 
-    result = run_matrix(args.output, args.local, groups=args.groups, dry_run=args.dry_run)
+    if args.config:
+        from .run import run_v3
+
+        if args.groups:
+            raise ValueError("Use V3 evaluation.budgets to specify the matrix")
+        return run_v3(args)
+    result = run_matrix(args.output, args.local, groups=args.groups or "ABCD", dry_run=args.dry_run)
     print(json.dumps(result, indent=2))
     return int(
         result["status"] not in {"planned", "verified", "partial"}

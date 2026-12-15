@@ -73,6 +73,8 @@ def shape(hint):
 
 
 def schema_for(name, obj):
+    if name == "ExperimentConfigV3":
+        return obj.schema()
     if name == "ExperimentConfig":
         schema = shape(obj)
         schema.update(required=["harness"], additionalProperties=False)
@@ -163,7 +165,7 @@ V2_SYMBOLS = {
 
 
 def stability(name):
-    if name.endswith("V2") or name in V2_SYMBOLS or name == "Revision":
+    if name.endswith(("V2", "V3")) or name in V2_SYMBOLS or name in {"Revision", "TrialPort", "TaskPort"}:
         return "Experimental"
     if name.startswith(("policies.", "environments.")) or name in {
         "StationManager",

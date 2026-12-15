@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction, signature
 
-from .contracts import ContractError, HARNESS_VERSION, HarnessSpec
+from .contracts import ContractError, HARNESS_VERSION, HarnessSpec, HarnessSpecV3
 
 
 def _bind(function, method, *args, **kwargs):
@@ -64,6 +64,27 @@ def checked_harness(factory, expected=None):
     _bind(factory, "factory")
     adapter = factory()
     spec = _description(adapter)
+    if isinstance(spec, HarnessSpecV3):
+        if not valid_label(spec.name) or not valid_label(spec.version):
+            raise ContractError("Expected a named, versioned HarnessSpecV3")
+        if expected is not None and spec != expected:
+            raise ContractError("HarnessSpec changed since registration")
+        for field in (
+            "requires_artifact",
+            "requires_images",
+            "requires_model",
+            "supports_debugging",
+            "supports_recovery",
+            "supports_continual_learning",
+        ):
+            if type(getattr(spec, field)) is not bool:
+                raise ContractError(f"Expected a boolean HarnessSpecV3.{field}")
+        for method in ("run_trial", "prepare", "debug_task"):
+            if method != "run_trial" and not hasattr(adapter, method):
+                continue
+            options = {"artifact": None} if method == "run_trial" else {}
+            _bind(getattr(adapter, method, None), method, None, None, None, experience={}, settings={}, **options)
+        return adapter, spec
     if not isinstance(spec, HarnessSpec) or not valid_label(spec.name) or not valid_label(spec.version):
         raise ContractError("A v2 harness must return a versioned HarnessSpec from describe()")
     for name in (

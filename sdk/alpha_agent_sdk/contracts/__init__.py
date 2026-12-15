@@ -121,3 +121,31 @@ __all__ += [
     "HarnessV2",
     "PreparingHarnessV2",
 ]
+
+from .v3 import (
+    HARNESS_V3,
+    HarnessSpecV3,
+    HarnessV3,
+    PreparingHarnessV3,
+    DebuggingHarnessV3,
+    TaskPort,
+    TrialPort,
+    ExperimentConfigV3,
+    TrialResultV3,
+    TaskResultV3,
+    ExperimentReportV3,
+)
+
+__all__ += [
+    "HARNESS_V3",
+    "HarnessSpecV3",
+    "HarnessV3",
+    "PreparingHarnessV3",
+    "DebuggingHarnessV3",
+    "TaskPort",
+    "TrialPort",
+    "ExperimentConfigV3",
+    "TrialResultV3",
+    "TaskResultV3",
+    "ExperimentReportV3",
+]

@@ -9,7 +9,7 @@ from time import monotonic
 from uuid import uuid4
 
 from ..core.digest import fingerprint
-from .metrics import MeteredModel, Recoveries
+from .metrics import MeteredModel, Recoveries, _total
 from .protocol import Halt, Limits, Simulator, code, harness_spec, public
 
 
@@ -316,11 +316,15 @@ class Episode:
             "step": self.step,
             "elapsed_s": monotonic() - started,
         }
+        self._annotate_tool(entry, receipt)
         self.trial["tools"].append(entry)
         self.event("tool.completed", entry)
         self.recovery.observe(entry, started)
         body = reply if "receipt" in reply else self._worker().observe()
         return {**public(body), "receipt": receipt, "budgets": self.budget(), "episode_finished": self.finished}
+
+    def _annotate_tool(self, entry, receipt):
+        """The continuous trial runtime attaches the host's effect contract here."""
 
     def _host_skill(self, artifact):
         return "skill_program" in artifact
@@ -379,9 +383,12 @@ class Episode:
             reply = self.port.call(name, args, observation_id=view["observation"]["id"], request_id=child_id)
             receipt = reply["receipt"]
             receipts.append(receipt)
-            if receipt.get("status") != "ok" or (receipt.get("verification") or {}).get("verdict") != "met":
+            if not self._step_completed(name, receipt):
                 return result("unverified_skill_step", index)
         return result()
+
+    def _step_completed(self, name, receipt):
+        return receipt.get("status") == "ok" and (receipt.get("verification") or {}).get("verdict") == "met"
 
     def _admit(self, artifact, mode, changed):
         if mode not in {"continue", "restart"} or self.in_program:
@@ -399,6 +406,10 @@ class Episode:
         if mode == "continue" and self.finished:
             raise ValueError("A terminal scene cannot continue")
         self._validate(artifact)
+
+    def _program_switch(self):
+        # A committed switch ends v2 recovery lineage, a rejected draft does not.
+        self.recovery.pending.clear()
 
     def run_policy(self, key, artifact, mode):
         self.check()
@@ -434,9 +445,7 @@ class Episode:
             self.check()
             execution_start = monotonic()
             if self.active_digest != digest:
-                # Only a committed switch ends the recovery lineage. A rejected
-                # draft leaves the previous executable and its evidence intact.
-                self.recovery.pending.clear()
+                self._program_switch()
             self.active_digest, self.active_source = digest, text
             record["started"] = True
             if changed:
@@ -485,12 +494,18 @@ class Episode:
                 record[field] = outcome[field]
         return {**public(outcome), "started": True}
 
+    def _run_harness(self, harness):
+        return harness.run_episode
+
+    def _make_model(self, model):
+        return MeteredModel(model, self)
+
     def drive(self, config, harness_factory, model_factory, experience):
         self.event("episode.started", self.row)
         harness = harness_factory()
         self.spec = self.row["harness"] = harness_spec(harness)
         model = model_factory()
-        self.model = MeteredModel(model, self)
+        self.model = self._make_model(model)
         identity = getattr(self.model, "identity", None)
         if isinstance(identity, Mapping) and any(
             isinstance(identity.get(k), str) and identity[k].strip()
@@ -502,7 +517,7 @@ class Episode:
             # A frozen execution can explicitly have no inference dependency.
             self.row["model_digest"] = fingerprint({"inference": "disabled"})
         self.new_trial()
-        result = harness.run_episode(
+        result = self._run_harness(harness)(
             self.port,
             self.model,
             self.tools,
@@ -559,7 +574,7 @@ class Episode:
         if not self.spec.get("revisions_verifiable", True):
             row["revisions"] = None
         if self.spec.get("supports_recovery"):
-            row["recovery_s"] = sum(r["elapsed_s"] for r in row["recoveries"])
+            row["recovery_s"] = _total(row["recoveries"], "elapsed_s")
         else:
             row["recoveries"] = None
         row["tool_s"] = sum(t["elapsed_s"] for trial in row["trials"] for t in trial["tools"])

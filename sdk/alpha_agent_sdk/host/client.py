@@ -38,7 +38,7 @@ class Rigo:
 
     @property
     def evaluation(self) -> EvaluationClient:
-        """Prepare frozen artifacts and evaluate paired v2 simulation schedules."""
+        """Plan and score V3 task trials or evaluate a legacy V2 simulation schedule."""
         return self._evaluation
 
     @property

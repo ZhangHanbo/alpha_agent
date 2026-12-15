@@ -105,10 +105,10 @@ class _CaPX(_Code):
                 if turn and text == "FINISH":
                     break
                 candidate = authoring.python_source(text.removeprefix("REGENERATE\n"))
-            result = episode.run_policy(program_artifact(candidate, tools), mode="continue")
+            result = episode.run_policy(program_artifact(candidate, tools))
             if result.get("started", True):
                 source = candidate
-            if episode.finished or (source is not None and episode.remaining_budget["revisions"] == 0):
+            if episode.finished or (source is not None and episode.remaining_budget.get("revisions") == 0):
                 break
             messages.extend(
                 [
