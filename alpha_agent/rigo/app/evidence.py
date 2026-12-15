@@ -10,7 +10,7 @@ from ..recording import read_events, read_trace, validate_bundle
 
 def _sum(rows, *names):
     values = [next((row[name] for name in names if row.get(name) is not None), None) for row in rows]
-    return sum(values) if values and all(isinstance(value, (int, float)) for value in values) else None
+    return sum(values) if values and all(isinstance(value, int | float) for value in values) else None
 
 
 def _tool(turn):
@@ -63,7 +63,9 @@ def episode_metrics(directory):
         first_s = first["started_s"] + first["latency_s"] - started
     score = result.get("score") or {}
     errors = []
-    if not requests or not all(r.get("model") and r.get("prompt_sha256") for r in requests):
+    # A validated frozen program can execute without online model requests.
+    frozen = harness.get("artifact_sha256") and method.get("program_runs")
+    if (not requests and not frozen) or not all(r.get("model") and r.get("prompt_sha256") for r in requests):
         errors.append("missing_model_calls")
     if not turns or [t["request_id"] for t in turns] != [r["request_id"] for r in method["executed_requests"]]:
         errors.append("missing_receipts")

@@ -61,7 +61,8 @@ jobs:
         run: uv run --no-project python scripts/check_wheels.py
       - run: uv sync --locked --extra console --extra data --group dev
       - run: uv run --no-sync playwright install --with-deps chromium
-      - run: uv run --no-sync pytest --strict-markers --fail-on-skip -m 'not sim and not gpu and not training and not policy_wire'
+      # release.yml exercises cross-repository and wire tests with pinned component wheels.
+      - run: uv run --no-sync pytest --strict-markers --fail-on-skip -m 'not sim and not gpu and not training and not policy_wire and not cross_repo'
 
   train:
     runs-on: ubuntu-latest

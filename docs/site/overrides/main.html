@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set zh = config.theme.language == 'zh' %}
+{% set home = page and page.file.src_uri == 'index.md' %}
+{% set file = page.file.src_uri if page else 'index.md' %}
+{% set category = config.extra.maturity.get(file, "Stable") %}
+{% set local_root = base_url ~ "/" %}
+{% macro tr(en, cn) %}{{ cn if zh else en }}{% endmacro %}
+{% macro icon(name) %}<span class="ri">{% include ".icons/material/" ~ name ~ ".svg" %}</span>{% endmacro %}
+{% block extrahead %}
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' 'unsafe-inline' file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('rigo-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script>
+{% endblock %}
+{% block header %}
+<header class="bar" data-root="{{ local_root }}" data-lang="{{ config.theme.language }}">
+<div class="bar-inner">
+<button id="menu" class="phone icon-button" aria-expanded="false" aria-label="{{ tr('Menu','菜单') }}">{{ icon('menu') }}</button>
+<a class="brand" href="{{ 'index.html'|url }}"><img src="{{ 'assets/mark.svg'|url }}" alt="" width="32" height="32"> Rigo <span>SDK</span></a>
+<span class="version">v1.2.0</span>
+<div class="space"></div>
+<button id="open-search">{{ icon('magnify') }}<span>{{ tr("Search documentation","搜索文档") }}</span><kbd>/</kbd></button>
+<a id="language" hreflang="{{ config.extra.other }}" href="{{ local_root }}../{{ config.extra.other }}/{{ page.url if page else 'index.html' }}">{{ icon('translate') }} {{ tr('中文','English') }}</a>
+<button class="icon-button" id="theme" aria-label="{{ tr('Toggle color theme','切换深色模式') }}">{{ icon('weather-night') }}{{ icon('white-balance-sunny') }}</button>
+</div></header>
+<dialog id="search-dialog" aria-label="{{ tr('Search documentation','搜索文档') }}">
+<form method="dialog">{{ icon('magnify') }}<input type="search" id="query" placeholder="{{ tr('Find a page, command or tool…','搜索页面、命令或工具…') }}" aria-label="{{ tr('Keywords','关键词') }}" autocomplete="off"><button class="icon-button" aria-label="{{ tr('Close','关闭') }}">{{ icon('close') }}</button></form>
+<div id="matches" aria-live="polite"></div>
+</dialog>
+{% endblock %}
+{% block site_nav %}
+<nav id="sections" aria-label="{{ tr('Documentation','文档导航') }}">
+{% set icons = ['compass-outline','rocket-launch-outline','layers-outline','book-open-outline','code-braces','puzzle-outline','cube-outline','server','bug-outline','connection','bookshelf'] %}
+{% for section in nav %}
+<div class="nav-group"><strong>{{ icon(icons[loop.index0]) }}{{ section.title }}</strong>
+{% for item in section.children %}
+<a href="{{ item.url | url }}" {% if item.active %}aria-current="page"{% endif %}>{{ item.title }}</a>
+{% endfor %}</div>
+{% endfor %}
+</nav>
+{% endblock %}
+{% block container %}
+<div id="paper" {% if home %}class="home"{% endif %}>
+<article class="md-typeset">
+<div class="page-meta"><span>{{ page.parent.title if page and page.parent else tr('API reference','API 参考') }}</span><span class="tag {{ category }}" data-stability="{{ category }}">{{ category }}</span></div>
+{{ page.content if page }}
+</article>
+{% if page %}<div class="next">
+{% if page.previous_page %}<a href="{{ page.previous_page.url | url }}">{{ icon('arrow-left') }} {{ page.previous_page.title }}</a>{% endif %}
+{% if page.next_page %}<a href="{{ page.next_page.url | url }}">{{ page.next_page.title }} {{ icon('arrow-right') }}</a>{% endif %}
+</div>{% endif %}
+</div>
+{% if page and page.toc and not home %}
+<aside class="contents"><strong>{{ tr('On this page','本页目录') }}</strong>
+{% for item in page.toc %}{% for h in item.children %}<a href="{{ h.url }}">{{ h.title }}</a>{% endfor %}{% endfor %}
+<a class="top" href="#">{{ icon('arrow-up') }} {{ tr('Back to top','回到顶部') }}</a></aside>{% endif %}
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}
+<script src="{{ 'assets/search.js'|url }}"></script>
+{% if file == 'tools.md' %}<script src="{{ 'assets/tools.js'|url }}"></script>{% endif %}
+{% if page and 'class="mermaid"' in page.content %}<script src="{{ 'assets/mermaid.min.js'|url }}"></script>{% endif %}
+<script src="{{ 'assets/site.js'|url }}"></script>
+{% if file in ['architecture.md','configure.md','tools.md','episode.md','policy.md'] %}<script src="{{ 'assets/explorers.js'|url }}"></script>{% endif %}
+{% endblock %}

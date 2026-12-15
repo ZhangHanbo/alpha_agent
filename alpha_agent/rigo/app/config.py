@@ -45,6 +45,21 @@ def _resolve_path(value: str, base: Path, values: dict[str, Any], local_base: Pa
     return str((base / Path(value).expanduser()).absolute())
 
 
+def _environment_identity(simulator: dict[str, Any], values: dict[str, Any]) -> None:
+    """Respect explicit pins. Fill absent pins from local settings or the paired wheel."""
+    if any(key in simulator for key in ("source_root", "source_commit", "source_distribution")):
+        return
+    if "alphagym_root" in values and "alphagym_source_commit" in values:
+        simulator.update(source_root="${alphagym_root}", source_commit="${alphagym_source_commit}")
+        if "alphagym_python" in values:
+            simulator.setdefault("runtime_python", "${alphagym_python}")
+        simulator.setdefault("allow_dirty", values.get("alphagym_allow_dirty", False))
+    elif (Path(__file__).parents[1] / "configs/distribution.json").is_file():
+        from ..core.installed import alphagym_runtime
+
+        simulator.update({**alphagym_runtime(), **simulator})
+
+
 def resolve_config(
     mapping: dict[str, Any], *, base: Path | None = None, local: Path | str | None = None
 ) -> dict[str, Any]:
@@ -69,6 +84,8 @@ def resolve_config(
         and "alphagym_allow_dirty" in values
     ):
         simulator.setdefault("allow_dirty", values["alphagym_allow_dirty"])
+    if isinstance(simulator, dict) and simulator.get("env_id") and resolved.get("backend") == "alphagym":
+        _environment_identity(simulator, values)
     locate(simulator, LOCAL_PATHS)
     if isinstance(simulator, dict) and isinstance(simulator.get("source_commit"), str):
         if match := _PLACEHOLDER.fullmatch(simulator["source_commit"]):

@@ -43,7 +43,7 @@ def build(temp, project, package):
     expected = {
         path.relative_to(source).as_posix()
         for path in (source / package).rglob("*")
-        if path.is_file() and (path.suffix in {".py", ".json", ".jsonl"} or "static" in path.parts)
+        if path.is_file() and (path.suffix in {".py", ".json", ".jsonl", ".typed"} or "static" in path.parts)
     }
     with ZipFile(wheel) as archive:
         actual = {name for name in archive.namelist() if ".dist-info/" not in name}

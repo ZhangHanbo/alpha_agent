@@ -1,61 +1,196 @@
-"""Small interfaces available inside the isolated plugin worker."""
+"""Alpha Agent public SDK. The isolated plugin distribution omits runtime clients."""
 
-from collections.abc import Callable
-from typing import NotRequired, Protocol, TypedDict
+from importlib.util import find_spec
 
-CONTRACT = "rigo.plugin/v1"
+from .contracts import (
+    BUNDLE_VERSION,
+    CONTRACT_VERSION,
+    EVENT_VERSION,
+    HARNESS_VERSION,
+    LIBERO_ACTION,
+    POLICY_VERSION,
+    ActionChunk,
+    CameraFrame,
+    Case,
+    CollectionResult,
+    ComponentIdentity,
+    ContractError,
+    DevelopmentPort,
+    EnvironmentDescription,
+    EnvironmentPort,
+    EpisodeBundle,
+    EpisodePort,
+    EpisodeResult,
+    EpisodeView,
+    GraspCandidates,
+    HostedHarness,
+    LearnedPolicyPort,
+    LearnedPolicySpec,
+    MatrixResult,
+    MissingDependencyError,
+    ModelCompletion,
+    ModelIdentity,
+    ModelPort,
+    ModelReadiness,
+    Observation,
+    PolicyError,
+    PolicyPrediction,
+    PreparingHarness,
+    Proposal,
+    ReadinessReport,
+    Record,
+    RemainingBudget,
+    ReplayResult,
+    Revision,
+    RunPlan,
+    RunResult,
+    SDKError,
+    TargetPose,
+    ToolCall,
+    ToolPort,
+    ToolReceipt,
+    ToolSpec,
+    TurnResult,
+    ValidationReport,
+    Verification,
+    ExperimentConfig,
+    PreparationResult,
+    TrialResult,
+    RevisionRecord,
+    RecoveryRecord,
+    ScoredEpisode,
+    ExperimentReport,
+    HARNESS_V2,
+    Artifact,
+    EpisodePortV2,
+    ExperienceSnapshot,
+    HarnessResult,
+    HarnessSpec,
+    HarnessV2,
+    PreparingHarnessV2,
+)
+from .plugins import CONTRACT, Adapter, DecisionPlugin, Harness, ModelAdapter, propose
 
+__version__ = "1.2.0"
+__all__ = [
+    "BUNDLE_VERSION",
+    "CONTRACT_VERSION",
+    "EVENT_VERSION",
+    "HARNESS_VERSION",
+    "LIBERO_ACTION",
+    "POLICY_VERSION",
+    "ActionChunk",
+    "CameraFrame",
+    "Case",
+    "CollectionResult",
+    "ComponentIdentity",
+    "ContractError",
+    "DevelopmentPort",
+    "EnvironmentDescription",
+    "EnvironmentPort",
+    "EpisodeBundle",
+    "EpisodePort",
+    "EpisodeResult",
+    "EpisodeView",
+    "GraspCandidates",
+    "HostedHarness",
+    "LearnedPolicyPort",
+    "LearnedPolicySpec",
+    "MatrixResult",
+    "MissingDependencyError",
+    "ModelCompletion",
+    "ModelIdentity",
+    "ModelPort",
+    "ModelReadiness",
+    "Observation",
+    "PolicyError",
+    "PolicyPrediction",
+    "PreparingHarness",
+    "Proposal",
+    "ReadinessReport",
+    "Record",
+    "RemainingBudget",
+    "ReplayResult",
+    "Revision",
+    "RunPlan",
+    "RunResult",
+    "SDKError",
+    "TargetPose",
+    "ToolCall",
+    "ToolPort",
+    "ToolReceipt",
+    "ToolSpec",
+    "TurnResult",
+    "ValidationReport",
+    "Verification",
+    "ExperimentConfig",
+    "PreparationResult",
+    "TrialResult",
+    "RevisionRecord",
+    "RecoveryRecord",
+    "ScoredEpisode",
+    "ExperimentReport",
+    "HARNESS_V2",
+    "Artifact",
+    "EpisodePortV2",
+    "ExperienceSnapshot",
+    "HarnessResult",
+    "HarnessSpec",
+    "HarnessV2",
+    "PreparingHarnessV2",
+    "CONTRACT",
+    "Adapter",
+    "DecisionPlugin",
+    "Harness",
+    "ModelAdapter",
+    "propose",
+]
 
-class Proposal(TypedDict):
-    tool: str
-    args: dict
-    intent: NotRequired[dict]
-    phase: NotRequired[str]
-    proposal_id: NotRequired[str]
+if find_spec(__name__ + ".harness") is not None:
+    from .harness import HarnessRegistry as HarnessRegistry
 
+    __all__.append("HarnessRegistry")
 
-class DecisionPlugin(Protocol):
-    """One object per episode. Return None to finish, or propose one call from view["tools"].
+if find_spec(__name__ + ".client") is not None:
+    from .client import StudioClient as StudioClient
 
-    Declare all needed tool names in rigo.json. An empty list grants no tool calls.
-    The host owns observation IDs, request IDs, and the inference and dispatch budgets.
-    """
+    __all__.append("StudioClient")
 
-    def act(self, view: dict, infer: Callable[[str], str]) -> Proposal | None: ...
+if find_spec(__name__ + ".host") is not None and all(
+    find_spec(__name__ + ".host." + module) for module in ("client", "episode", "registry")
+):
+    from .host.client import Rigo as Rigo
+    from .host.configuration import (
+        Budget as Budget,
+        EnvironmentConfig as EnvironmentConfig,
+        HarnessConfig as HarnessConfig,
+        ModelConfig as ModelConfig,
+        RunConfig as RunConfig,
+        ToolSetConfig as ToolSetConfig,
+    )
+    from .host.episode import Episode as Episode
+    from .host.evaluation import EvaluationClient as EvaluationClient
+    from .host.registry import (
+        ModelClient as ModelClient,
+        ComponentRegistry as ComponentRegistry,
+        PluginManager as PluginManager,
+        StationManager as StationManager,
+    )
 
-
-class ModelAdapter(Protocol):
-    def prompt(self, view: dict) -> str: ...
-    def parse(self, response: str) -> Proposal | None: ...
-
-
-class Adapter:
-    """Implement prompt and parse to use the controller's selected model."""
-
-    def prompt(self, view: dict) -> str:
-        raise NotImplementedError
-
-    def parse(self, response: str) -> Proposal | None:
-        raise NotImplementedError
-
-    def act(self, view, infer):
-        return self.parse(infer(self.prompt(view)))
-
-
-class Harness:
-    """Optional preparation on the first view followed by a stateful decision loop."""
-
-    def prepare(self, view, infer):
-        return None
-
-    def act(self, view, infer):
-        if not hasattr(self, "artifact"):
-            self.artifact = self.prepare(view, infer)
-        return self.step(view, infer, self.artifact)
-
-    def step(self, view, infer, artifact):
-        raise NotImplementedError
-
-
-def propose(tool: str, **args) -> Proposal:
-    return {"tool": tool, "args": args}
+    __all__.extend(
+        [
+            "Budget",
+            "EnvironmentConfig",
+            "HarnessConfig",
+            "ModelConfig",
+            "RunConfig",
+            "ToolSetConfig",
+            "Rigo",
+            "ModelClient",
+            "Episode",
+            "EvaluationClient",
+            "ComponentRegistry",
+            "PluginManager",
+            "StationManager",
+        ]
+    )

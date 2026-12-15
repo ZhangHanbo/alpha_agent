@@ -143,6 +143,7 @@ class Session:
         return SimpleNamespace(structuredContent={"ok": True, **data}, content=content, isError=False)
 
 
+@pytest.mark.cross_repo
 @pytest.mark.parametrize(
     "fault",
     [
@@ -182,6 +183,7 @@ def test_two_attached_episodes(fault, tmp_path):
         assert validate_bundle(folder)["valid"]
 
 
+@pytest.mark.cross_repo
 def test_duplicate_read_is_a_cached_receipt():
     gym = pytest.importorskip("alpha_gym.station")
 
@@ -199,6 +201,7 @@ def test_duplicate_read_is_a_cached_receipt():
     asyncio.run(run())
 
 
+@pytest.mark.cross_repo
 def test_archived_station_review_never_activates(monkeypatch, tmp_path):
     pytest.importorskip("cap_harness.hosted")
     pytest.importorskip("alpha_gym.station")

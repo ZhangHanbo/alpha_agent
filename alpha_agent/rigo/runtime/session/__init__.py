@@ -55,7 +55,19 @@ def _early_verdicts(layer, reason):
 class EpisodeSession:
     """Own one reset and make every effect pass the same pre/post verification path."""
 
-    def __init__(self, backend, case, *, tools=None, limits=None, policy=None, hooks=None, services=None, **legacy):
+    def __init__(
+        self,
+        backend,
+        case,
+        *,
+        tools=None,
+        limits=None,
+        policy=None,
+        hooks=None,
+        services=None,
+        trial_scope: tuple[str, str] | None = None,
+        **legacy,
+    ):
         profile = legacy.pop("profile", "manipulation") if tools is None else tools
         limits = section(SessionLimits, limits, legacy)
         policy = section(SessionPolicy, policy, legacy)
@@ -67,6 +79,17 @@ class EpisodeSession:
             raise ValueError("EpisodeSession requires a simulator. Attach a read-only CAP session with rigo live.")
         self._learned_gate = LearnedGate(profile)
         self._configure(backend, case, profile, limits, policy, hooks, services)
+        # A v2 Trial owns a fresh session, with its parent Episode's accounting ID.
+        self.trial_id = None
+        if trial_scope is not None:
+            if (
+                not isinstance(trial_scope, tuple)
+                or len(trial_scope) != 2
+                or any(not isinstance(v, str) or not v.strip() for v in trial_scope)
+            ):
+                raise ValueError("Trial scope requires an episode_id and a trial_id")
+            self.episode_id, self.trial_id = trial_scope
+            self._dispatcher.view.trial_id = self.trial_id
         self._reset(case)
 
     def _configure(self, backend, case, profile, limits, policy, hooks, services):
@@ -189,6 +212,7 @@ class EpisodeSession:
     @property
     def provenance(self):
         return {
+            **({"trial_id": self.trial_id} if self.trial_id is not None else {}),
             "contract": CONTRACT_VERSION,
             "tool_profile_sha256": self.tool_profile_sha256,
             "embodiment_sha256": fingerprint(self._embodiment),

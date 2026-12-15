@@ -16,10 +16,16 @@ from alpha_agent.rigo.runtime.tools.bindings import ToolBindings
 from tests.fakes import FakeBackend, make_case
 
 
-pytest.importorskip("cap_harness.hosted", reason="Install agentic-on-liberopro for the cross-repository contract")
+pytestmark = pytest.mark.cross_repo
 
 MOVE = {"arm": "arm", "position": [0.1, 0, 1]}
 STEPS = [{"tool": "ee_move", "args": MOVE}]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def require_hosted_cap():
+    # Resolve after marker selection so an independent host checkout collects cleanly.
+    pytest.importorskip("cap_harness.hosted", reason="Install agentic-on-liberopro for the cross-repository contract")
 
 
 def _client(actions, requests):

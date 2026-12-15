@@ -1,7 +1,7 @@
 [project]
 name = "alpha-agent-sdk"
-version = "1.0.0"
-description = "Pure Python contracts for isolated Rigo extensions"
+version = "1.2.0"
+description = "Alpha Agent SDK for Rigo applications and isolated plugins"
 requires-python = ">=3.11"
 
 [build-system]
@@ -10,3 +10,19 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["alpha_agent_sdk*"]
+
+[project.optional-dependencies]
+host = [
+    "alpha-agent[console]==0.1.0",
+    "alpha-gym[pybullet]==0.6.0",
+    "cap-harness==0.1.0",
+    "hive-umi==0.3.0",
+    "openpi-client==0.1.0",
+    "numpy==1.26.4",
+    "scipy>=1.12,<1.18",
+    "websockets>=15,<17",
+    "msgpack>=1.1",
+]
+
+[tool.setuptools.package-data]
+alpha_agent_sdk = ["py.typed"]

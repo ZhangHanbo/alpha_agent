@@ -14,6 +14,31 @@ Alpha Agent studies how compact vision-language models learn to call robot tools
 - [RLinf pilot runbook](docs/experiments/rlinf_libero_pilot/spec.md)
 - [RLinf pilot results](docs/experiments/rlinf_libero_pilot/record.md)
 
+## Alpha Agent SDK 1.2
+
+[Simulation evaluation](docs/rigo-v2.md) uses `Rigo().evaluation` for task preparation, independent scoring and offline reports. Try `python examples/evaluation/paired.py --output ../runs/paired` after installing the offline host. The v1 deployment and isolated plugin entry points remain supported.
+
+Start with the [English guide](docs/site/en/index.md) or [中文指南](docs/site/zh/index.md). The [SDK](sdk/alpha_agent_sdk) provides a lightweight plugin API. Its host extra includes Rigo, the hosted agentic_libero loop, AlphaGym Franka and HIVE inference clients. The [release runbook](release/README.md) covers native builds. No public package index or hosted documentation is required.
+
+From an extracted release directory with a matching Python interpreter, use a fresh virtual environment. The smoke example starts only a loopback test model, a PyBullet simulation and a synthetic policy service.
+
+```bash
+python -m pip install --no-index --find-links ./wheelhouse "alpha-agent-sdk[host]==1.2.0"
+python examples/quickstart/smoke.py --output ../runs/first
+```
+
+Open `documentation/index.html` directly for offline search and examples. For a source build from this repository, the first build stages the hash-checked Mermaid bundle. Subsequent builds support `--offline`.
+
+```bash
+python3.11 -m venv build/docs-venv
+build/docs-venv/bin/python -m pip install --require-hashes -r docs/site/requirements.lock
+build/docs-venv/bin/python scripts/build_docs.py
+build/docs-venv/bin/python scripts/check_documentation.py
+build/docs-venv/bin/python -m http.server 8080 --bind 127.0.0.1 --directory build/docs
+```
+
+See the [manual episode](examples/episodes/manual.py), [model profiles](examples/models/profiles.example.json), [trusted harness](examples/harnesses/hosted.py), [isolated plugin](examples/harnesses/camera.py) and [offline replay](examples/evaluation/replay.py). Keep the local model profile file out of version control.
+
 ## Project layout
 
 ```text

@@ -1,0 +1,4 @@
+setuptools>=80.9
+wheel
+hatchling
+numpy==1.26.4

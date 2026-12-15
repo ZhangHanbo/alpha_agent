@@ -1,0 +1,6 @@
+{
+  "contract": "rigo.harness/v2",
+  "backend": "studio",
+  "environment": "libero-pro",
+  "harness": "aspire"
+}

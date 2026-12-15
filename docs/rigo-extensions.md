@@ -49,7 +49,7 @@ Use a dedicated Linux host with Docker and the gVisor runtime registered as `run
 uv sync --locked --no-dev
 .venv/bin/rigo plugin-worker --help
 docker info --format '{{json .Runtimes}}'
-tar -cf - deploy/plugins/Dockerfile deploy/plugins/worker.py sdk/alpha_agent_sdk/__init__.py \
+tar -cf - deploy/plugins/Dockerfile deploy/plugins/worker.py sdk/alpha_agent_sdk/__init__.py sdk/alpha_agent_sdk/{contracts,plugins}/*.py \
   | docker build -f deploy/plugins/Dockerfile -t rigo-plugin-worker:v1 -
 docker image inspect --format '{{.Id}}' rigo-plugin-worker:v1
 ```

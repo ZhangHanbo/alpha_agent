@@ -505,6 +505,8 @@ class LiberoBackend:
                 skill_call_id=lease.get("skill_call_id") or uuid4().hex,
                 observation_id=lease.get("observation_id") or f"{self._episode_id}/{start}",
             )
+            if "trial_id" in lease:
+                inputs["trial_id"] = lease["trial_id"]
             if inputs["request_id"] in self._vla_requests:
                 return {"status": "failed", "controls": 0, "reason": "duplicate_request"}
             self._vla_requests.add(inputs["request_id"])
@@ -516,6 +518,8 @@ class LiberoBackend:
                 evidence = result.setdefault("evidence", {})
                 for key in ("episode_id", "request_id", "skill_call_id", "observation_id"):
                     evidence[key] = inputs[key]
+                if "trial_id" in inputs:
+                    evidence["trial_id"] = inputs["trial_id"]
                 evidence.update(
                     control_step=start, control_step_after=self._controls, executed_controls=self._controls - start
                 )

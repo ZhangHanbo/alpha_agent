@@ -1,0 +1,40 @@
+name: Rigo documentation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rigo-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.11'
+      - name: Install isolated documentation dependencies
+        run: |
+          uv venv --python 3.11 build/docs-venv
+          uv pip sync --python build/docs-venv/bin/python --require-hashes docs/site/requirements.lock
+          build/docs-venv/bin/python -m playwright install --with-deps chromium
+      - name: Generate both locales and check the offline build
+        run: |
+          build/docs-venv/bin/python scripts/build_docs.py
+          build/docs-venv/bin/python scripts/check_documentation.py --browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rigo-sdk-documentation
+          path: build/docs/
+          if-no-files-found: error
+          retention-days: 7

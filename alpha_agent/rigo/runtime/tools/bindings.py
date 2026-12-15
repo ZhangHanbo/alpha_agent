@@ -78,7 +78,7 @@ def _pixel_schema(parameters):
     return schema
 
 
-def _receipt_schema(target):
+def receipt_schema(target):
     schema = deepcopy(_RECEIPT)
     contract = _OBSERVED_CLAIMS.get(target)
     if contract is not None:
@@ -131,7 +131,7 @@ def describe_binding(exposed, target, wrapper, spec):
             "name": exposed,
             "description": spec.description,
             "parameters": parameters,
-            "returns": _receipt_schema(target),
+            "returns": receipt_schema(target),
             "version": spec.version,
             "category": _category(definition),
             "effect": spec.effect.value,

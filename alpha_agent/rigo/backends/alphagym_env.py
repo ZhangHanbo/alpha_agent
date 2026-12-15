@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from hashlib import sha256
+from inspect import signature
 from math import atan2, cos, sin
 from pathlib import Path
 from time import monotonic
@@ -10,6 +11,7 @@ import numpy as np
 
 from ..core.errors import ControlAbort, InvalidCall
 from ..contracts.backend import BackendFeatures
+from ..core.installed import verify_installed_alphagym
 from ..core.provenance import git_state, source_identity
 from .alphagym_mobile import MOBILE_ARMS, MOBILE_TOOLS, MobileEpisode
 from .common import finite_vector, format_result
@@ -484,13 +486,7 @@ class AlphaGymEnvBackend:
         return format_result("failed" if reason else "ok", self._controls - start, reason, **evidence)
 
 
-def build(config):
-    try:
-        import alpha_gym
-    except ImportError as error:
-        raise RuntimeError("The AlphaGym environment worker needs the pinned AlphaGym checkout") from error
-    if not hasattr(alpha_gym, "make_env"):
-        raise ValueError("This AlphaGym revision does not provide make_env")
+def _checkout_identity(config, alpha_gym):
     source = Path(alpha_gym.__file__).resolve().parents[1]
     if config.get("source_root") and source != Path(config["source_root"]).expanduser().resolve():
         raise ValueError("AlphaGym was imported from outside the configured checkout")
@@ -504,8 +500,26 @@ def build(config):
         identity = {"source_root": str(source), "commit": revision, "dirty_diff_sha256": state["dirty_diff_sha256"]}
     else:
         identity = source_identity(source, revision, ("alpha_gym", "pyproject.toml"), "AlphaGym")
+    return identity
+
+
+def build(config):
+    try:
+        import alpha_gym
+    except ImportError as error:
+        raise RuntimeError("The AlphaGym environment worker needs the pinned AlphaGym checkout") from error
+    if not hasattr(alpha_gym, "make_env"):
+        raise ValueError("This AlphaGym revision does not provide make_env")
+    if "source_distribution" in config:
+        identity = {"source_distribution": verify_installed_alphagym(config)}
+    else:
+        identity = _checkout_identity(config, alpha_gym)
     env_id, task = config["env_id"], config.get("env_task")
-    if env_id not in alpha_gym.list_envs():
+    # New catalogs expose canonical IDs by default. Rigo v1/v2 still binds the
+    # legacy action contracts and passes the original ID through unchanged.
+    catalog = alpha_gym.list_envs
+    known = catalog(legacy=True) if "legacy" in signature(catalog).parameters else catalog()
+    if env_id not in known:
         raise ValueError(f"Unknown AlphaGym environment {env_id!r}")
     if env_id == "benchmark.libero":
         from .libero import AlphaGymLibero

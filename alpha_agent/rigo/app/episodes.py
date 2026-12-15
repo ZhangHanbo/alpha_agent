@@ -73,7 +73,16 @@ def _episode_provenance(config, session, adapter):
 
 @contextmanager
 def hosted_episode(
-    config, case, directory, *, driver, approver=None, event_sink=None, step_mode=False, frame_sink=None
+    config,
+    case,
+    directory,
+    *,
+    driver,
+    approver=None,
+    event_sink=None,
+    step_mode=False,
+    frame_sink=None,
+    trial_scope=None,
 ):
     """Keep worker, verification, and final evidence under one episode owner."""
     directory = Path(directory).absolute()
@@ -132,6 +141,7 @@ def hosted_episode(
                 adapter,
                 config,
                 case,
+                trial_scope=trial_scope,
                 event_sink=emit,
                 event_clock=lambda: adapter.clock,
                 agent_sink=bundle.append_agent_record,

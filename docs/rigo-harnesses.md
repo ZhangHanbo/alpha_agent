@@ -1,5 +1,7 @@
 # Rigo harness and teacher runs
 
+See [Rigo v2 simulation evaluation](rigo-v2.md) for separate target-task search and scoring costs, the Python registry and the Studio client. The original v1 workflows below remain available.
+
 A run config selects the harness, API model, tools, and AlphaGym environment independently. A harness adapter implements `run_episode` and can implement `prepare` for development-time exploration and verification. The adapter receives an episode port, a model client, and resolved tool bindings. Rigo records each reset, dispatches calls, enforces budgets, and evaluates the native outcome. [Hosted interface](../alpha_agent/rigo/app/harnesses.py) · [Adapters](../alpha_agent/integrations/harnesses/)
 
 ## Run the paired Franka development cases

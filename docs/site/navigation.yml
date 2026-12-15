@@ -1,0 +1,48 @@
+# Each entry is [source stem, maturity, English title, Chinese title].
+- [Overview, 概览,
+    [[index, Stable, Rigo SDK, Rigo SDK],
+     [architecture, Stable, Architecture Explorer, 架构探索器],
+     [projects, Integration, Repository map, 工程地图],
+     [compatibility, Stable, Compatibility & glossary, 兼容性与术语]]]
+- [Getting started, 快速开始,
+    [[install, Stable, Installation, 安装与版本],
+     [first-episode, Stable, First episode, 首个 Episode],
+     [configure, Experimental, Agent Configurator, 智能体配置器],
+     [models, Integration, Connect a model, 接入基模],
+     [simulation, Integration, Simulation & replay, 仿真与回放]]]
+- [Concepts, 核心概念,
+    [[components, Stable, Three components, 三组件与边界],
+     [episode, Experimental, Experiment Explorer, 实验探索器],
+     [experiments, Experimental, Harness v2 evaluation, Harness v2 评测],
+     [observations, Stable, Observations & actions, 观测与动作],
+     [verification, Stable, Permissions & verification, 权限预算与验证],
+     [rsi, Experimental, Episode-local RSI, Episode 内的 RSI]]]
+- [Guides, 开发指南,
+    [[harness, Integration, Write a harness, 编写 Harness],
+     [tools, Stable, Tool Catalog, 工具目录],
+     [providers, Integration, Add a provider, 添加工具与提供方],
+     [policy, Experimental, Policy Explorer, 策略探索器],
+     [plugins, Stable, Package a plugin, 打包插件],
+     [evaluate, Integration, Compare & collect, 组件对照与数据采集]]]
+- [API reference, API 参考,
+    [[reference/index, Stable, Python SDK, Python SDK],
+     [reference/tools, Stable, Tool schemas, 工具规范]]]
+- [Integrations, 集成适配,
+    [[agents, Integration, Harness adapters, Harness 适配器],
+     [policies, Integration, Learned policies, 学习策略适配器]]]
+- [Environments, 环境,
+    [[environments, Integration, Playgrounds & benchmarks, 仿真任务与基准],
+     [hardware, Experimental, Real stations, 真机工位]]]
+- [Deployment, 部署,
+    [[deploy, Integration, Mac & Linux services, Mac 与 Linux 服务],
+     [readiness, Integration, CAP readiness & recovery, CAP 就绪与恢复]]]
+- [Debugging, 调试,
+    [[debug, Integration, Console & viewers, Console 与可视化工具],
+     [evidence, Stable, Evidence & failures, 证据与故障定位]]]
+- [Protocols, 协议,
+    [[protocols, Stable, Public contracts, 对外契约],
+     [internals, Internal, Worker & recording formats, Worker 与记录格式]]]
+- [Reference, 速查,
+    [[reference/cli, Stable, CLI commands, CLI 命令],
+     [config, Stable, Configuration & errors, 配置与错误],
+     [migration, Stable, Migration & changelog, 迁移与变更记录]]]

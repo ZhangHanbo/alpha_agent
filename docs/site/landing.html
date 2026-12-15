@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rigo SDK · Alpha Agent</title>
+<script>
+let lang = navigator.language.startsWith('zh') ? 'zh' : 'en';
+try { lang = localStorage.getItem('rigo-language') || lang; } catch {}
+location.replace((lang === 'zh' ? 'zh' : 'en') + '/index.html' + location.hash);
+</script></head><body><h1>Rigo SDK</h1><a href="en/index.html">English</a> · <a href="zh/index.html">中文</a></body></html>

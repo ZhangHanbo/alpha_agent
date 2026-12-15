@@ -145,7 +145,7 @@ def _dispatch(episode, names, message):
     return {"value": public_payload(result)}
 
 
-def _exchange(process, episode, names, config, deadline, replies):
+def _exchange(process, episode, names, config, deadline, replies, on_start=None):
     os.set_blocking(process.stdin.fileno(), False)
     _send(process.stdin, config, deadline)
     while True:
@@ -169,6 +169,13 @@ def _exchange(process, episode, names, config, deadline, replies):
             raise _ProtocolError("Malformed program request") from exc
         if not isinstance(message, dict):
             raise _ProtocolError("Malformed program request")
+        if on_start is not None and message == {"op": "admit"}:
+            on_start()
+            on_start = None
+            _send(process.stdin, {"value": True}, deadline)
+            continue
+        if on_start is not None and message.get("op") != "result":
+            raise _ProtocolError("Expected program admission before tool dispatch")
         if message.get("op") == "result":
             if (
                 set(message) != {"op", "stdout", "stderr", "error"}
@@ -181,7 +188,7 @@ def _exchange(process, episode, names, config, deadline, replies):
         _send(process.stdin, _dispatch(episode, names, message), deadline)
 
 
-def run_program(episode, tools, source, *, entrypoint="script", timeout=30):
+def run_program(episode, tools, source, *, entrypoint="script", timeout=30, on_start=None):
     """Execute a script or ``main(ctx)`` without giving the child a runtime object."""
     if not isinstance(source, str) or not source.strip() or len(source.encode()) > _MAX_PROGRAM:
         raise ValueError("Generated program must be nonempty and at most 64 KiB")
@@ -194,6 +201,8 @@ def run_program(episode, tools, source, *, entrypoint="script", timeout=30):
         raise ValueError("Invalid generated program entry point or timeout")
     names = frozenset(spec["name"] for spec in tools.specs)
     config = {"program": source, "entrypoint": entrypoint, "tools": sorted(names), "cpu_seconds": ceil(timeout)}
+    if on_start is not None:
+        config["admission"] = True
     command = _sandbox_command()
     with TemporaryDirectory(prefix="rigo-policy-") as workspace:
         try:
@@ -213,7 +222,7 @@ def run_program(episode, tools, source, *, entrypoint="script", timeout=30):
             reader = Thread(target=_read_frames, args=(process.stdout, replies, done), daemon=True)
             reader.start()
             try:
-                return _exchange(process, episode, names, config, monotonic() + timeout, replies)
+                return _exchange(process, episode, names, config, monotonic() + timeout, replies, on_start)
             except _DeadlineError:
                 return ProgramResult(error="Isolated program timed out")
             except _ProtocolError as exc:
@@ -222,5 +231,13 @@ def run_program(episode, tools, source, *, entrypoint="script", timeout=30):
                 done.set()
                 if process.poll() is None:
                     with suppress(ProcessLookupError):
-                        os.killpg(process.pid, signal.SIGKILL)
+                        try:
+                            os.killpg(process.pid, signal.SIGKILL)
+                        except PermissionError:
+                            # Darwin can return EPERM for a group during the worker's final exit.
+                            # Reap the child, or stop it explicitly if it is still running.
+                            try:
+                                process.wait(timeout=0.1)
+                            except subprocess.TimeoutExpired:
+                                process.kill()
                 reader.join(timeout=0.2)

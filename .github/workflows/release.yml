@@ -1,0 +1,97 @@
+name: Rigo offline release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: alpha_agent
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: alpha_agent
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Read immutable component pins
+        id: pins
+        run: |
+          python - <<'PY'
+          import os, pathlib, re, tomllib
+          data = tomllib.loads(pathlib.Path("release/components.toml").read_text())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              for name, item in data["components"].items():
+                  if item["commit"] == "checkout":
+                      continue
+                  assert re.fullmatch("[a-f0-9]{40}", item["commit"])
+                  print(f"{name.replace('-', '_')}={item['commit']}", file=out)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ZhangHanbo/alpha_gym
+          ref: ${{ steps.pins.outputs.alpha_gym }}
+          path: alpha_gym
+          persist-credentials: false
+          token: ${{ secrets.RIGO_COMPONENTS_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: wenbin08/agentic-on-liberopro
+          ref: ${{ steps.pins.outputs.cap_harness }}
+          path: agentic-on-liberopro
+          persist-credentials: false
+          token: ${{ secrets.RIGO_COMPONENTS_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ZhangHanbo/alpha_policy
+          ref: ${{ steps.pins.outputs.hive_umi }}
+          path: alpha_policy
+          persist-credentials: false
+          token: ${{ secrets.RIGO_COMPONENTS_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Physical-Intelligence/openpi
+          ref: ${{ steps.pins.outputs.openpi_client }}
+          path: alpha_policy/third_party/openpi
+          persist-credentials: false
+      - name: Build reference and offline documentation
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes -r docs/site/requirements.lock
+          PYTHONPATH="$PWD:$PWD/sdk:$PWD/../alpha_gym:$PWD/../agentic-on-liberopro/src:$PWD/../alpha_policy:$PWD/../alpha_policy/third_party/openpi/packages/openpi-client/src" .venv/bin/python scripts/build_docs.py
+      - name: Build locked native wheelhouse
+        run: python scripts/build_release.py --host-commit "$GITHUB_SHA" --output "$RUNNER_TEMP/rigo"
+      - name: Exercise a clean installation
+        run: |
+          python scripts/verify_release.py "$RUNNER_TEMP/rigo"
+          python -c 'import hashlib,os,pathlib; print("SHA256SUMS", hashlib.sha256((pathlib.Path(os.environ["RUNNER_TEMP"])/"rigo/SHA256SUMS").read_bytes()).hexdigest())' >> "$GITHUB_STEP_SUMMARY"
+      - name: Test the installed cross-repository contracts and policy protocols
+        run: |
+          # Reuse the hash-pinned pytest runner. Only the verified wheelhouse
+          # supplies the host, SDK, CAP, AlphaGym, HIVE and OpenPI client.
+          .venv/bin/python -m pip install --no-index --only-binary=:all: \
+            --find-links "$RUNNER_TEMP/rigo/wheelhouse" 'alpha-agent-sdk[host]'
+          .venv/bin/python -m pip check
+          # The HIVE transport test loads the pinned upstream WebSocket server.
+          export HIVE_UPSTREAM_ROOT="$PWD/../alpha_policy"
+          .venv/bin/python -I -m pytest --import-mode=append -o pythonpath= \
+            --strict-markers --fail-on-skip -m 'cross_repo or policy_wire' tests/integration tests/sdk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rigo-host-${{ matrix.os }}-py${{ matrix.python }}
+          path: ${{ runner.temp }}/rigo
+          if-no-files-found: error
+          retention-days: 7

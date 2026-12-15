@@ -1,0 +1,15 @@
+{
+  "api_models": {
+    "commercial-vlm": {
+      "transport": "commercial_api", "base_url": "https://model.example.invalid/v1",
+      "key_env": "COMMERCIAL_VLM_KEY", "model": "replace-with-model-id", "revision": "replace-with-revision",
+      "images": true, "tool_calls": true
+    },
+    "qwen3.5-4b": {
+      "transport": "vllm", "base_url": "http://127.0.0.1:8000/v1",
+      "model": "Qwen/Qwen3.5-4B", "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "images": true, "tool_calls": true
+    },
+    "codex": {"transport": "codex_cli"}
+  }
+}

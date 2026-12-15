@@ -1,0 +1,45 @@
+schema = "rigo.release.components/v1"
+
+[components.alpha-gym]
+repository = "ZhangHanbo/alpha_gym"
+checkout = "alpha_gym"
+commit = "a79c191b9b063f86c5b446019120f548570d1b6f"
+version = "0.6.0"
+module = "alpha_gym"
+
+[components.cap-harness]
+repository = "wenbin08/agentic-on-liberopro"
+checkout = "agentic-on-liberopro"
+commit = "e4d98e7e9a933634c3940e55ca4c11468acdd985"
+version = "0.1.0"
+module = "cap_harness"
+
+[components.hive-umi]
+repository = "ZhangHanbo/alpha_policy"
+checkout = "alpha_policy"
+commit = "51eff7979529cad52f866539d1ef8346139aa164"
+version = "0.3.0"
+module = "hive"
+
+[components.openpi-client]
+repository = "Physical-Intelligence/openpi"
+checkout = "alpha_policy/third_party/openpi"
+commit = "215abfb217dbac7d5f1273282331b9b1866c0479"
+project = "packages/openpi-client"
+version = "0.1.0"
+module = "openpi_client"
+
+[components.alpha-agent]
+repository = "ZhangHanbo/alpha_agent"
+checkout = "alpha_agent"
+commit = "checkout"
+version = "0.1.0"
+module = "alpha_agent"
+
+[components.alpha-agent-sdk]
+repository = "ZhangHanbo/alpha_agent"
+checkout = "alpha_agent"
+commit = "checkout"
+project = "sdk"
+version = "1.2.0"
+module = "alpha_agent_sdk"

@@ -53,6 +53,7 @@ include = ["alpha_agent*"]
 "share/alpha-agent/rigo" = ["deploy/rigo/remote-models.example.json"]
 
 [tool.pytest.ini_options]
+pythonpath = ["sdk"]
 testpaths = ["tests"]
 filterwarnings = ["error::DeprecationWarning:alpha_agent(\\..*)?$"]
 markers = [
@@ -65,6 +66,7 @@ markers = [
     "training: needs the training extra; runs with CPU wheels in CI",
     "rpent: needs the optional RPent checkout and its planner runtime",
     "policy_wire: needs an optional policy runtime such as OpenPI or HIVE",
+    "cross_repo: requires pinned CAP Harness or AlphaGym components from the release wheelhouse",
 ]
 
 [tool.ruff]
@@ -101,6 +103,8 @@ include = [
     "alpha_agent/rigo/runtime/drive.py",
     "sdk/alpha_agent_sdk",
     "alpha_agent/rigo/core",
+    "alpha_agent/rigo/evaluation",
+    "alpha_agent/rigo/interfaces/sdk",
     "alpha_agent/rigo/contracts",
     "alpha_agent/rigo/runtime/session/budgets.py",
     "alpha_agent/rigo/runtime/session/options.py",

@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
+from hashlib import sha256
+import json
 from math import isfinite
 from time import monotonic
 from urllib.parse import urlsplit
@@ -72,6 +74,25 @@ class LiberoActionLimits:
             object.__setattr__(self, name, tuple(vector.tolist()))
 
 
+def wire_request(request, metadata):
+    """Scope infer/cancel/close identically on HIVE peers predating Trial IDs."""
+    if "trial_id" not in request:
+        return request
+    trial = request["trial_id"]
+    skill = request.get("skill_call_id")
+    if any(not isinstance(v, str) or not v.strip() or len(v) > 256 for v in (trial, skill)):
+        raise ValueError("Expected valid Trial and skill identifiers")
+    if metadata.get("supports_trial_id") is True:
+        return request
+    # Preserve episode_id for accounting. Length-bounded aliases are unambiguous
+    # even when client IDs contain the separator, Unicode, or long common prefixes.
+    digest = sha256(json.dumps([trial, skill], separators=(",", ":")).encode()).hexdigest()
+    legacy = dict(request)
+    del legacy["trial_id"]
+    legacy["skill_call_id"] = f"trial:{trial[:180]}:{digest}"
+    return legacy
+
+
 class LocalWebsocketPolicy:
     """Speak the pinned OpenPI MsgPack handshake over a bounded loopback request."""
 
@@ -124,10 +145,13 @@ class LocalWebsocketPolicy:
                         or not 1 <= metadata["execute_horizon"] <= _MAX_PREFIX
                     ):
                         raise ValueError("Unsupported raw LIBERO policy contract")
-                    await connection.send(msgpack_numpy.packb(observation))
+                    payload = msgpack_numpy.packb(wire_request(observation, metadata))
+                    if not isinstance(payload, bytes):
+                        raise ValueError("Policy requests require binary MsgPack")
+                    await connection.send(payload)
                     prediction = msgpack_numpy.unpackb(_binary(await connection.recv()))
                     if raw:
-                        if not isinstance(prediction, dict) or np.shape(prediction.get("actions")) != (10, 7):
+                        if not isinstance(prediction, dict) or np.shape(prediction.get("actions", ())) != (10, 7):
                             raise ValueError("Raw LIBERO prediction must contain ten controls")
                         prediction["execute_horizon"] = metadata["execute_horizon"]
                     return prediction
@@ -146,7 +170,7 @@ def _input(observation, subgoal, protocol):
         raise ValueError("The learned tool requires a subgoal")
     if not isinstance(observation, Mapping):
         raise ValueError("Invalid learned policy observation")
-    fields = {"state": _vector(observation.get("state"), 8).astype(np.float32)}
+    fields: dict = {"state": _vector(observation.get("state"), 8).astype(np.float32)}
     if not np.isfinite(fields["state"]).all():
         raise ValueError("Policy state must be representable as float32")
     for name in _IMAGE_FIELDS:
@@ -163,7 +187,7 @@ def _input(observation, subgoal, protocol):
             "observation/wrist_image": fields["wrist_image"],
         }
     else:
-        for key in ("episode_id", "skill_call_id", "observation_id", "request_id"):
+        for key in ("episode_id", "trial_id", "skill_call_id", "observation_id", "request_id"):
             if key in observation:
                 value = observation[key]
                 if not isinstance(value, str) or not value.strip() or len(value) > 256:

@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from alpha_agent.rigo.app.bundles import write_new_json
 
 
-_SYSTEM_PROMPT = (
+SYSTEM_PROMPT = (
     "Complete the RIGO task using the exposed tools. Start with observe. "
     "For each action, use the observation ID from the view that informed it. "
     "Send a unique request ID for each new call and reuse the original IDs when retrying an identical call. "
@@ -22,7 +22,7 @@ _SYSTEM_PROMPT = (
     "Call finish with a status and summary when you conclude the task. RIGO evaluates the result."
 )
 
-_FINISH_SCHEMA = {
+FINISH_SCHEMA = {
     "type": "object",
     "properties": {
         "status": {"type": "string", "enum": ["success", "failure", "stuck"]},
@@ -64,7 +64,7 @@ class _Runtime:
         # ApiAgentLoop.solve uses a fresh loop. Keep the SDK's async transport
         # on this run's loop, including HTTP clients supplied by the caller.
         async with self.planner.model:
-            return await self.planner._solve(_SYSTEM_PROMPT, instruction, toolkit, self.max_turns, None)
+            return await self.planner._solve(SYSTEM_PROMPT, instruction, toolkit, self.max_turns, None)
 
     def solve(self, instruction, toolkit):
         try:
@@ -177,11 +177,14 @@ class _HostedToolkit:
         raise RuntimeError("Read camera images from the RIGO observe and action responses")
 
     def list_tools(self):
-        return tuple(SimpleNamespace(
-            name=tool.name,
-            description=tool.description,
-            input_schema=_FINISH_SCHEMA if tool.name == "finish" else tool.inputSchema,
-        ) for tool in self.tools.values())
+        return tuple(
+            SimpleNamespace(
+                name=tool.name,
+                description=tool.description,
+                input_schema=FINISH_SCHEMA if tool.name == "finish" else tool.inputSchema,
+            )
+            for tool in self.tools.values()
+        )
 
     def set_tool_budget(self, limit):
         self.scheduler.set_tool_budget(limit)

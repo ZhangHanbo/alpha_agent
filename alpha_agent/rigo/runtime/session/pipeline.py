@@ -79,6 +79,8 @@ def _admit(session, call, checked):
     }
     if call.tool == "vla_act":
         lease.update(episode_id=session.episode_id, skill_call_id=call.request_id, observation_id=call.observation_id)
+        if session.trial_id is not None:
+            lease["trial_id"] = session.trial_id
     if checked.definition is not None and checked.definition.lease is not None:
         lease.update(checked.definition.lease(session._safety))
     return Admission(envelope, lease, risk)

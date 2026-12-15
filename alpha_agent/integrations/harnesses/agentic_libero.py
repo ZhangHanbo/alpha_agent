@@ -5,8 +5,7 @@ from time import monotonic
 from types import SimpleNamespace
 
 from ...rigo.contracts.harness import EpisodePort, ModelPort, ToolPort
-from ...rigo.core.digest import fingerprint
-from ...rigo.recording.bundle import has_private_fields
+from ...rigo.app.harness_access import require_public_view, revision_digest
 from ._method import observation_message
 from .program import ProgramIsolationError, run_program
 
@@ -40,8 +39,8 @@ class _Rehearsal:
         return {}
 
 
-def _verify(tools, candidate, digest, remaining):
-    if remaining <= 0 or fingerprint(candidate) != digest:
+def verify_candidate(tools, candidate, digest, remaining):
+    if remaining <= 0 or revision_digest(candidate) != digest:
         return False
     # All model output is serialized data. Only this constant routine executes.
     payload = json.dumps(candidate, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -60,13 +59,12 @@ def _verify(tools, candidate, digest, remaining):
 def preflight(settings):
     rsi = settings["rsi"]
     if rsi["max_revisions_per_episode"] and rsi["activation"] == "sandbox_verified":
-        if not _verify(SimpleNamespace(specs=[]), {}, fingerprint({}), 5):
+        if not verify_candidate(SimpleNamespace(specs=[]), {}, revision_digest({}), 5):
             raise ProgramIsolationError("Agentic-libero revision sandbox failed its read-only rehearsal")
 
 
 def _encode(public, **options):
-    if has_private_fields(public):
-        raise ValueError("Private evaluator data in the public harness view")
+    require_public_view(public)
     return observation_message(public, **options)
 
 
@@ -79,7 +77,7 @@ def run_episode(episode: EpisodePort, model: ModelPort, tools: ToolPort, *, arti
         remaining = before["budgets"]["wall_s"]
         started = monotonic()
         try:
-            verified = _verify(tools, candidate, digest, remaining)
+            verified = verify_candidate(tools, candidate, digest, remaining)
         except (OSError, ProgramIsolationError):
             return False
         return verified and not episode.finished and monotonic() - started < remaining

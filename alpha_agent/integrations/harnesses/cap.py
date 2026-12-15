@@ -45,13 +45,15 @@ def _missing_calls(tree, available):
     return {name: node for name, node in calls.items() if name not in bound}
 
 
-def _with_helpers(source, model, tools, settings, messages):
+def with_helpers(source, model, tools, settings, messages, *, available_names=None):
     try:
         tree = ast.parse(source)
     except SyntaxError:
         return source
     budget = positive_count(settings, "max_helpers", 6, 16)
     available = set(vars(builtins)) | {"ctx", "call", "observe", *(spec["name"] for spec in tools.specs)}
+    if available_names is not None:
+        available = set(available_names) | set(vars(builtins))
     # Top-level declarations from the original program remain available to the helpers.
     available.update(
         node.name for node in tree.body if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
@@ -108,7 +110,7 @@ def run_episode(episode, model, tools, *, artifact=None, settings=None):
             prompt["content"] += "\nExample adapter from a pose helper to the canonical tool:\n" + MOVE_TO_POSE_EXAMPLE
         messages = [prompt, observation_message(episode.observe(), include_images=settings.get("vision", False))]
         source = python_source(model_text(model.complete(messages)))
-        source = _with_helpers(source, model, tools, settings, messages)
+        source = with_helpers(source, model, tools, settings, messages)
     else:
         source = artifact_source(artifact)
     return finish(episode, [execute(episode, tools, source, settings)])

@@ -1,0 +1,26 @@
+"""Alpha Gym metadata and the native environment surface used by SDK examples."""
+
+from typing import Any, Protocol, Self
+
+from ._record import Record
+
+
+class EnvironmentDescription(Record):
+    env_id: str
+    name: str
+    kind: str
+    embodiment: str
+    task_id: str
+    checked: str
+
+
+class EnvironmentPort(Protocol):
+    @property
+    def action_spec(self) -> Any: ...
+    def __enter__(self) -> Self: ...
+    def __exit__(self, exc_type, exc, tb) -> None: ...
+    def describe(self) -> dict: ...
+    def reset(self, *, seed: int | None = None) -> tuple[dict, dict]: ...
+    def observe(self) -> dict: ...
+    def step(self, action: Any) -> tuple[dict, float, bool, bool, dict]: ...
+    def close(self) -> None: ...

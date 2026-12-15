@@ -5,7 +5,7 @@ from copy import deepcopy
 import numpy as np
 
 
-def copy_observation(raw, revision, focus):
+def copy_observation(raw, revision, focus, *, trial_id=None):
     cameras = {}
     for name, source in raw["cameras"].items():
         if not isinstance(name, str):
@@ -19,7 +19,7 @@ def copy_observation(raw, revision, focus):
         cameras = {focus: cameras[focus], **{name: camera for name, camera in cameras.items() if name != focus}}
     return {
         **{key: raw[key] for key in ("timestamp_s", "stale") if key in raw},
-        "id": f"obs-{revision}",
+        "id": f"{trial_id}-obs-{revision}" if trial_id is not None else f"obs-{revision}",
         "instruction": str(raw["instruction"]),
         "proprio": np.asarray(raw["proprio"]).copy(),
         "cameras": cameras,
@@ -55,6 +55,7 @@ def public_robot(raw):
 
 class ObservationView:
     def __init__(self):
+        self.trial_id: str | None = None
         self.reset()
 
     def reset(self):
@@ -64,14 +65,14 @@ class ObservationView:
         self.robot = {}
 
     def capture(self, raw, revision, *, include_robot=False):
-        self.observation = copy_observation(raw, revision, self.focus)
+        self.observation = copy_observation(raw, revision, self.focus, trial_id=self.trial_id)
         if include_robot:
             self.robot = deepcopy(raw.get("robot", {}))
         self.revision = revision
 
     def select(self, camera):
         self.focus = camera
-        self.observation = copy_observation(self.observation, self.revision, self.focus)
+        self.observation = copy_observation(self.observation, self.revision, self.focus, trial_id=self.trial_id)
 
     def mark_stale(self):
         self.observation = {**self.observation, "stale": True}

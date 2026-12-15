@@ -25,7 +25,7 @@ BUNDLE_VERSION = "rigo.bundle/v1"
 EVENT_VERSION = "rigo.event/v1"
 RECORDING_LEVELS = ("off", "turns", "video", "full")
 CHANNELS = frozenset({"public", "operator", "evaluator"})
-_PRIVATE_FIELDS = frozenset(
+PRIVATE_FIELDS = frozenset(
     {
         "evaluator_annex",
         "fault_schedule",
@@ -44,7 +44,7 @@ _PRIVATE_FIELDS = frozenset(
 
 def public_value(value):
     if isinstance(value, Mapping):
-        return {str(key): public_value(item) for key, item in value.items() if key not in _PRIVATE_FIELDS}
+        return {str(key): public_value(item) for key, item in value.items() if key not in PRIVATE_FIELDS}
     if isinstance(value, list | tuple):
         return [public_value(item) for item in value]
     return json_value(value)
@@ -52,7 +52,7 @@ def public_value(value):
 
 def has_private_fields(value):
     if isinstance(value, dict):
-        return bool(_PRIVATE_FIELDS.intersection(value)) or any(has_private_fields(item) for item in value.values())
+        return bool(PRIVATE_FIELDS.intersection(value)) or any(has_private_fields(item) for item in value.values())
     if isinstance(value, list):
         return any(has_private_fields(item) for item in value)
     return False

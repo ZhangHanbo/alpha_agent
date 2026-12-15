@@ -74,7 +74,10 @@ def main():
     error = None
     try:
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            exec(compile(config["program"], "<robot-program>", "exec"), scope)
+            code = compile(config["program"], "<robot-program>", "exec")
+            if config.get("admission"):
+                request({"op": "admit"})
+            exec(code, scope)
             if config["entrypoint"] == "main":
                 scope["main"](ctx)
     except Exception as exc:

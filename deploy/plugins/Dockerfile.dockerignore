@@ -11,3 +11,9 @@ sdk/**
 !sdk/alpha_agent_sdk/
 sdk/alpha_agent_sdk/**
 !sdk/alpha_agent_sdk/__init__.py
+!sdk/alpha_agent_sdk/contracts/
+sdk/alpha_agent_sdk/contracts/**
+!sdk/alpha_agent_sdk/contracts/*.py
+!sdk/alpha_agent_sdk/plugins/
+sdk/alpha_agent_sdk/plugins/**
+!sdk/alpha_agent_sdk/plugins/*.py
