@@ -39,7 +39,7 @@ def plan(local=None):
             "max_wall_s": 900,
         },
         "recording": "turns",
-        "harness": {"kind": "agentic_libero", "settings": {"max_turns": 6, "rsi": {"max_revisions_per_episode": 0}}},
+        "harness": {"kind": "cap", "settings": {"vision": True}},
         "model": {"profile": "commercial-vlm"},
         "tools": "matched-arm",
     }

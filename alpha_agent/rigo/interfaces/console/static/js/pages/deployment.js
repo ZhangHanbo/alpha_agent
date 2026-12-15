@@ -29,7 +29,7 @@ export function Deployment({ openEpisode, reportError }) {
     <section class="panel">
       <h2>Franka · Block transfer</h2>
       <p>Two paired development cases per configuration. Select a row to check the component versions.
-        Each run makes model requests and records native scores. RSI is frozen.</p>
+        Each run makes model requests and records native scores.</p>
       ${state.error && html`<p role="alert">${state.error}</p>`}
       ${groups.length > 0 && html`<div class="deploy-table"><table><thead><tr>
         <th>Group</th><th>Harness</th><th>Model profile</th><th>Tools</th><th>Profile</th><th>Latest batch</th>

@@ -8,8 +8,7 @@ the seed starts a new Episode.
 
 SDK 1.2 exposes `Rigo().evaluation.prepare` and `Rigo().evaluation.evaluate`.
 See [the bilingual guide](site/en/experiments.md) and [中文说明](site/zh/experiments.md).
-The lower-level entry points below remain available. Online Agentic Libero
-and CaP-X default to paired runs. Frozen methods default to one run.
+The lower-level entry points below remain available. Online CaP-X defaults to paired runs. Frozen methods default to one run.
 Requesting two limits explicitly on a frozen method is a repeatability check.
 
 ## When costs accrue

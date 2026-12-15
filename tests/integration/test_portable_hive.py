@@ -17,7 +17,7 @@ from alpha_agent_sdk import policies
 from alpha_agent_sdk.host.registry import ComponentRegistry
 from tests.fakes import FakeBackend, make_case
 
-pytestmark = [pytest.mark.policy_wire, pytest.mark.cross_repo]
+pytestmark = pytest.mark.policy_wire
 
 TOOL = "hive_pi05_libero"
 
@@ -80,7 +80,7 @@ class _Plant(FakeBackend):
         )
 
 
-@pytest.mark.parametrize("harness", ["policy_only", "agentic_libero"])
+@pytest.mark.parametrize("harness", ["policy_only", "rax-online"])
 def test_v3_selected_hive_tool_and_real_raw_socket(monkeypatch, tmp_path, harness):
     registry = ComponentRegistry()
     registry.register_model("fixture", _Model)

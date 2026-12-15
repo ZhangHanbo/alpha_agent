@@ -16,7 +16,7 @@
      [experiments, Experimental, Harness v2 evaluation, Harness v2 评测],
      [observations, Stable, Observations & actions, 观测与动作],
      [verification, Stable, Permissions & verification, 权限预算与验证],
-     [rsi, Experimental, Episode-local RSI, Episode 内的 RSI]]]
+     [rsi, Experimental, Archived RSI evidence, RSI 历史证据]]]
 - [Guides, 开发指南,
     [[harness, Integration, Write a harness, 编写 Harness],
      [tools, Stable, Tool Catalog, 工具目录],

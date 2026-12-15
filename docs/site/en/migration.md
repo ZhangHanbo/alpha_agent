@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-v1 and plugin imports remain supported. Use `Rigo.evaluation` and fresh v2 factories for simulation research. Keep the nested v1 revision quota in deployments. In v2 set `settings.rsi.max_submissions` for drafts and top-level `revision_limits` for scoring. Historical costs without evidence stay unknown. [Migration example](experiments.md)
+v1 and plugin imports remain supported. Use `Rigo.evaluation` and fresh v2 factories for simulation research. The `agentic_libero` harness is retired. Choose a supported method explicitly and remove its RSI settings. Existing [RSI evidence](rsi.md) keeps the original method name. Historical costs without evidence stay unknown. [Migration example](experiments.md)
 
 Follow the package version for Python changes and the [protocol table](protocols.md) for wire compatibility. Keep a known-good bundle before switching components.
 

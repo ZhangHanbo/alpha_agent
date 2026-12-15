@@ -123,6 +123,13 @@ def test_registration_checks_protocol_version_and_signature(host):
     with pytest.raises(ValueError, match="built-in"):
         host.evaluation.registry.register(Impostor)
 
+    class Retired(GripperCheck):
+        def describe(self):
+            return HarnessSpec("agentic_libero", "2")
+
+    with pytest.raises(ContractError, match="retired"):
+        host.evaluation.registry.register(Retired)
+
     class Drifting(GripperCheck):
         version = "1"
 
@@ -203,6 +210,8 @@ def test_development_is_explicit_and_requires_a_different_task(host):
     "overrides",
     [
         {"contract": "rigo.harness/v1"},
+        {"harness": "agentic_libero"},
+        {"harness": "agentic_libero", "backend": "studio", "environment": "libero-pro", "task": "swap:0", "seeds": [1]},
         {"environment": "real.yam"},
         {"revision_limits": []},
         {"revision_limits": [True]},

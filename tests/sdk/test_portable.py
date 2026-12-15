@@ -136,6 +136,13 @@ def test_bad_selections_fail_before_trial(sdk, names):
         sdk.evaluation.plan(raw)
 
 
+def test_retired_harness_rejected_during_preflight(sdk):
+    raw = config()
+    raw["agent"]["harness"] = "agentic_libero"
+    with pytest.raises(ValueError, match="agentic_libero"):
+        sdk.evaluation.preflight(raw)
+
+
 def test_exactly_empty_toolset(sdk, tmp_path):
     class Empty(Probe):
         def describe(self):
@@ -210,8 +217,9 @@ def test_models_and_readiness(sdk):
         sdk.evaluation.plan(raw)
     model = portable.BoundModel(ExampleModel(), deepcopy(ExampleModel.identity), ["inventory"])
     assert model.complete([]).text == "example"
-    with pytest.raises(ValueError, match="unselected"):
-        model.complete([], tools=[{"name": "opened"}])
+    for name in ("opened", "revise", "run_skill"):
+        with pytest.raises(ValueError, match="unselected"):
+            model.complete([], tools=[{"name": name}])
     model._model.identity = {"model": "changed"}
     with pytest.raises(ValueError, match="identity"):
         model.complete([])

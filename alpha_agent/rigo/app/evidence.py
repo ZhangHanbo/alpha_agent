@@ -124,17 +124,19 @@ def episode_metrics(directory):
 
 def _verify_group(directory, key, cell, value):
     from .matrix import QWEN_REVISION
-    from .harnesses import harness_config
+    from ..runtime.tools.bindings import canonical_profile
 
     manifest = read_json(directory / "manifest.json")
     resolved = manifest["provenance"]["resolved_config"]
-    if resolved != harness_config(cell["config"]):
+    # Matrix plans pin both fields. Verify archived plans without importing a retired adapter.
+    archived = cell["config"]
+    if resolved != {**archived, "tools": canonical_profile(archived["tools"])}:
         raise ValueError("Actual configuration differs from the frozen plan")
-    expected_harness = "capx" if key == "B" else "agentic_libero"
+    expected_harnesses = {"capx"} if key == "B" else {"cap", "agentic_libero"}
     if (
-        resolved["harness"]["kind"] != expected_harness
-        or resolved["harness"]["settings"].get("rsi", {}).get("max_revisions_per_episode", 0) != 0
-        or resolved["simulator"].get("env_id") != "dual_franka"
+        resolved["harness"]["kind"] not in expected_harnesses
+        or resolved["harness"].get("settings", {}).get("rsi", {}).get("max_revisions_per_episode", 0) != 0
+        or resolved["simulator"].get("env_id") not in {"dual_franka", "playground.franka"}
         or resolved["simulator"].get("env_task") != "block_transfer"
         or resolved["recording"] != "turns"
     ):

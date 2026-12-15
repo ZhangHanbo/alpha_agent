@@ -6,7 +6,7 @@ A run config selects the harness, API model, tools, and AlphaGym environment ind
 
 ## Run the paired Franka development cases
 
-Run from the Alpha Agent repository in an environment with Rigo, HTTP and image support. Install the sibling CAP hosted package or put its `src` directory on the import path. The simulator runs in the separate AlphaGym interpreter. Copy [the local example](../deploy/rigo/matrix.local.example.json) to a new file in the repository root. Update the AlphaGym pin and the named model deployments. Keep credentials in the environment. Never point this matrix at a physical station.
+Run from the Alpha Agent repository in an environment with Rigo, HTTP and image support. The simulator runs in the separate AlphaGym interpreter. Copy [the local example](../deploy/rigo/matrix.local.example.json) to a new file in the repository root. Update the AlphaGym pin and the named model deployments. Keep credentials in the environment. Never point this matrix at a physical station.
 
 | Transport | Profile settings | What the host does |
 | --- | --- | --- |
@@ -17,14 +17,14 @@ Run from the Alpha Agent repository in an environment with Rigo, HTTP and image 
 The matrix uses `commercial-vlm` for A, B and D. Select a commercial endpoint by replacing that profile with the edited `hosted-example` fields. C requires the pinned `qwen3.5-4b` profile. Host weights on the Linux 5090 server. The Mac needs only the endpoint. No matrix command downloads weights.
 
 ```bash
-export PYTHONPATH="$PWD/../agentic-on-liberopro/src:$PWD/../alpha_gym"
+export PYTHONPATH="$PWD/../alpha_gym"
 rigo --local rigo.local.json matrix --dry-run --output outputs/franka-plan
 rigo --local rigo.local.json matrix --groups ABD --output outputs/franka-baseline
 rigo --local rigo.local.json matrix --groups C --output outputs/franka-model
 rigo matrix-report outputs/franka-baseline outputs/franka-model --output outputs/paired.json
 ```
 
-Each command expects a fresh destination. A dry run resolves profiles and checks workers. Only a real run probes the model and starts episodes. Reports require two sealed bundles per group, matching reset witnesses, one expected component change, model completions, tool receipts and a native verdict. A partial report exits nonzero and preserves missing groups and evidence gaps. Inspect the Deployment panel for archived results. The matrix sets a common six-turn cap, 64 tool calls, 1,600 control steps, 400 per call, 900 seconds and zero RSI edits.
+Each command expects a fresh destination. A dry run resolves profiles and checks workers. Only a real run probes the model and starts episodes. Reports require two sealed bundles per group, matching reset witnesses, one expected component change, model completions, tool receipts and a native verdict. A partial report exits nonzero and preserves missing groups and evidence gaps. Inspect the Deployment panel for archived results. Groups A, C and D use CaP. Group B uses CaP-X with up to six turns. Each group has 64 tool calls, 1,600 control steps, 400 per call and 900 seconds.
 
 For a running **simulated** CAP MCP station matching [the sample pins](../deploy/rigo/yam-sim.json), use `rigo doctor --config deploy/rigo/yam-sim.json --output outputs/sim-check` and `rigo live --config deploy/rigo/yam-sim.json --output outputs/sim-observe`. These commands require the MCP SDK and AlphaGym. They borrow an existing service, record one or two fresh observations, and check that the command counter stays unchanged. They never launch CAP, reset a robot, or grant motion. The sample pins do not attest physical hardware.
 
@@ -61,8 +61,7 @@ uv run --extra remote-model rigo eval \
 
 | `harness.kind` | Suggested profile | Adapter behavior |
 | --- | --- | --- |
-| `agentic_libero` | `matched-arm` for Franka | Default hosted adapter for a model-only selection. Accepts public observations, makes structured decisions, and can validate bounded episode-local RSI candidates. [Protocol](../alpha_agent/rigo/contracts/harness.py) |
-| `cap` | `cap.franka` | Generates a Python policy with few-shot context and recursively fills missing helpers. [CaP](https://code-as-policies.github.io/) |
+| `cap` | `cap.franka` | Default method. Generates a Python policy with few-shot context and recursively fills missing helpers. [CaP](https://code-as-policies.github.io/) |
 | `capx` | `capx.m2` | Uses RGB and execution feedback to repair programs on the same reset. Requires images. [CaP-X M2](https://proceedings.mlr.press/v306/fu26u.html) |
 | `aspire` | `aspire.cap` | Iterates on development resets, verifies on a separate reset, and freezes the resulting program. [ASPIRE](https://github.com/NVlabs/ASPIRE) |
 | `rax` | `rax.libero-pro` | Explores through structured calls, compiles `main(ctx)`, and rehearses it on a separate reset. [RAX](https://github.com/robot-agent-exploration/rax/blob/1767412c5300b9358059ae6a39740c3c28d2b8b9/docs/ARCHITECTURE.md) |

@@ -96,20 +96,21 @@ def configuration(args, metadata):
                 for _ in range(2)
             ],
         }
-    else:
+    elif args.driver == "cap":
         config["model"] = {"profile": args.profile}
         config["harness"] = {
-            "kind": "agentic_libero",
+            "kind": "cap",
             "settings": {
                 "vision": True,
-                "max_turns": 5,
                 "instructions": (
-                    "Run a two-call simulated policy smoke test. Invoke vla_act with max_controls=5 and the "
+                    "Write a two-call simulation script. Invoke vla_act with max_controls=5 and the "
                     "task instruction as subgoal. Inspect the new observation and invoke it once more if the "
-                    "episode is active and the first command succeeded. Then finish and report only what you see."
+                    "episode is active and the first command succeeded. Then return."
                 ),
             },
         }
+    else:
+        raise ValueError("Choose the cap or scripted driver")
     return config
 
 
@@ -188,8 +189,8 @@ def main():
     parser.add_argument("--metadata", type=Path, required=True, help="Independently pinned policy metadata JSON")
     parser.add_argument("--endpoint", default="ws://127.0.0.1:8000")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--driver", choices=["agentic_libero", "scripted"], default="agentic_libero")
-    parser.add_argument("--local", type=Path, help="Rigo local model profiles for agentic_libero")
+    parser.add_argument("--driver", choices=["cap", "scripted"], default="cap")
+    parser.add_argument("--local", type=Path, help="Rigo local model profiles for cap")
     parser.add_argument("--profile", default="commercial-vlm")
     parser.add_argument("--gym", type=Path, default=ROOT.parent / "alpha_gym")
     parser.add_argument("--wire-root", type=Path, help="Optional worker openpi_client/websockets dependency directory")
@@ -202,7 +203,7 @@ def main():
     if output.exists():
         raise FileExistsError(output)
     method = None
-    if args.driver == "agentic_libero":
+    if args.driver == "cap":
         method = make_harness_run(config, local=args.local)
         config = harness_config(config)
         method.prepare(config, [CASE], output, partition="development")

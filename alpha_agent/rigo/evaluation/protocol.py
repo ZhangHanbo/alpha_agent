@@ -7,6 +7,8 @@ import json
 import math
 from typing import Any, Protocol, overload
 
+from alpha_agent_sdk.contracts.harness import require_active_harness
+
 from ..core.digest import fingerprint
 from ..recording.bundle import PRIVATE_FIELDS
 
@@ -60,6 +62,7 @@ def harness_spec(harness) -> dict[str, Any]:
         raise ValueError("Expected a harness description object")
     if not result.get("name") or not result.get("version"):
         raise ValueError("Harness identity requires a name and version")
+    require_active_harness(result["name"])
     return result
 
 

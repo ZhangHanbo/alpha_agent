@@ -19,6 +19,8 @@ def test_resolve_without_worker_or_model(tmp_path, monkeypatch):
     plan = host.preview(RunConfig(), case_ids=[CASE])
     assert [case.id for case in plan.cases] == [CASE]
     assert plan.episodes[0].budgets.max_controls == 1600
+    assert RunConfig().harness.kind == "cap"
+    assert "agentic_libero" not in host.registry.harnesses()
     assert plan.components["tools"].capabilities == ["focus_view", "project_target", "ee_move", "gripper_set"]
     assert any("commercial-vlm" in b for b in plan.blockers)
     assert not host.doctor(RunConfig()).ready
@@ -58,6 +60,8 @@ def test_refuse_unsafe_or_ambiguous_inputs(tmp_path):
     with pytest.raises(ValueError):
         host.matrix(RunConfig(), variations={"../escape": {"model": ModelConfig()}}, output=tmp_path / "new")
     config = RunConfig().to_dict()
+    with pytest.raises(ValueError, match="agentic_libero"):
+        host.preview({**config, "harness": {"kind": "agentic_libero"}})
     config["simulator"]["env_id"] = "real.yam"
     with pytest.raises(ValueError):
         host.episode(config, output=tmp_path / "new", case_id=CASE)
@@ -108,8 +112,9 @@ def test_scoped_registration_and_no_implicit_probe(tmp_path):
     host.doctor(config, probe_models=True)
     assert stub.probes == 1
     assert "inspect_camera" not in Rigo().registry.harnesses()
-    with pytest.raises(ContractError):
-        host.registry.register_harness("agentic_libero", InspectCamera(), version="1.0")
+    for reserved in ("cap", "agentic_libero"):
+        with pytest.raises(ContractError):
+            host.registry.register_harness(reserved, InspectCamera(), version="1.0")
 
 
 def test_static_providers_and_host_budget():

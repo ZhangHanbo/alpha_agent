@@ -115,7 +115,6 @@ def test_no_legacy_quota_or_invalid_method_shape(host):
         ("rax", 2),
         ("cap", 0),
         ("capx", 0),
-        ("agentic_libero", 0),
         ("rpent", 0),
         ("rax-online", 0),
         ("sym-ex", 0),
@@ -127,6 +126,20 @@ def test_method_defaults_seeded_plan(method, budget):
     assert plan["evaluation"]["max_debug_trials"] == budget
     assert len(plan["tasks"][0]["test_cases"]) == 5
     assert len(plan["tasks"][0]["debug_cases"]) == budget
+
+
+def test_retired_method_is_not_available_for_a_new_experiment(host):
+    class Impostor(Minimal):
+        def describe(self):
+            return HarnessSpecV3("agentic_libero", "4")
+
+    assert "agentic_libero" not in factories()
+    assert all(spec.name != "agentic_libero" for spec in host.harnesses())
+    with pytest.raises(ContractError, match="retired"):
+        host.registry.register(Impostor)
+    with pytest.raises(ValueError, match="agentic_libero"):
+        host.plan(replace(BASE, harness={"name": "agentic_libero"}))
+    assert not Path("outputs").exists()
 
 
 def test_config_and_layout_validation(host):
@@ -152,14 +165,13 @@ def test_config_and_layout_validation(host):
 def test_cli_matrix_and_sdk_resolve_same_defaults(host, tmp_path, capsys):
     source = tmp_path / "schedule.json"
     config = ExperimentConfigV3(
-        harness={"name": "agentic_libero", "settings": {"rsi": {"max_submissions": 4}}},
+        harness={"name": "capx", "settings": {"max_turns": 4}},
         tasks=[TASK],
         evaluation={"profile": "budget_matched", "budgets": [0, 2], "num_test_trials": 2},
     )
     source.write_text(json.dumps(config.to_dict()))
     sdk = host.plan(source)
-    assert sdk.harness.settings.max_turns == 16
-    assert sdk.harness.settings.rsi.max_submissions == 4
+    assert sdk.harness.settings.max_turns == 4
     for command in ("eval", "matrix"):
         assert main([command, "--config", str(source), "--dry-run", "--output", "unused"]) == 0
         plan = json.loads(capsys.readouterr().out)
@@ -275,12 +287,12 @@ def test_public_json_schema_and_effective_settings():
     from dataclasses import fields
     from jsonschema import Draft202012Validator
 
-    spec = factories()["agentic_libero"]().describe()
+    spec = factories()["capx"]().describe()
     schema = ExperimentConfigV3.schema(spec)
     Draft202012Validator.check_schema(schema)
     assert set(schema["properties"]) == {f.name for f in fields(ExperimentConfigV3)}
     defaults = schema["properties"]["harness"]["properties"]["settings"]["default"]
-    assert defaults["rsi"]["max_submissions"] == 16
+    assert defaults["max_turns"] == 3
     request = ExperimentConfigV3(harness={"name": spec.name}, tasks=[TASK]).to_dict()
     Draft202012Validator(schema).validate(request)
     request["tasks"][0]["environment"] = "real.arm"

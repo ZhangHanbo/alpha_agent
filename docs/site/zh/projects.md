@@ -5,7 +5,7 @@
 | 工程 | 职责 | 优先查看 |
 | --- | --- | --- |
 | `alpha_agent` | `alpha_agent_sdk`、Rigo 生命周期、工具验证、评测与 Console | `sdk/alpha_agent_sdk`、`examples/` |
-| `agentic-on-liberopro` | 默认决策循环、受限 RSI、CAP 工位 | `cap_harness.hosted` 与 CAP 服务描述 |
+| `agentic-on-liberopro` | CAP 运行时、原生方法、Studio 和 CAP 工位 | `cap_harness.hosted` 与 CAP 服务描述 |
 | `alpha_gym` | 自研任务与基准接口、复位、原生动作和评分 | `alpha_gym.envs`、环境描述 |
 | `alpha_policy` | HIVE 学习策略契约、回放适配器、推理服务 | `hive.learned`、策略元数据 |
 

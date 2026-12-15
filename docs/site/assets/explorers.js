@@ -77,11 +77,11 @@
     tag(t("02   /   Simulation configuration","02   /   仿真配置"));
     const grid=box("cols");
     const protocol=select(grid,t("Workflow","工作流"),[["v1",t("v1 · Deployment","v1 · 部署")],["v2",t("v2 · Simulation evaluation","v2 · 仿真评测")]],"workflow");
-    const h=select(grid,"Harness",["agentic_libero","cap","capx","aspire","rax"],"harness");
+    const h=select(grid,"Harness",["cap","capx","aspire","rax"],"harness");
     const m=select(grid,t("Model profile","模型配置"),["commercial-vlm","qwen3.5-4b","text-only"],"model");
     const tools=select(grid,t("Tool profile","工具配置"),["matched-arm","learned","matched-arm + plan_motion"],"tools");
     const env=select(grid,t("Environment","环境"),["dual_franka","libero_classic","real.yam"],"env");
-    const v2h=select(grid,t("Evaluation harness","评测方法"),["agentic_libero","capx","cap","aspire","rax","rax-online","rpent","sym-ex"],"eval-method");
+    const v2h=select(grid,t("Evaluation harness","评测方法"),["cap","capx","aspire","rax","rax-online","rpent","sym-ex"],"eval-method");
     const v2env=select(grid,t("Evaluation environment","评测环境"),["dual_franka","libero-pro","robocasa"],"eval-env");
     const v2limit=select(grid,t("Scoring groups","计分组"),[["auto",t("Method default","按方法默认值")],["single","[0]"],["pair","[0, 2]"]],"eval-groups");
     const status=box("report"), result=box("code-area"), actions=box("row"); let config;
@@ -93,7 +93,7 @@
       for(const control of [v2h,v2env,v2limit])control.parentNode.hidden=!evaluation;
       if(evaluation) {
         const harness=v2h.value, environment=v2env.value, native=environment==="dual_franka";
-        const live=["agentic_libero","capx"].includes(harness);
+        const live=harness==="capx";
         const paired=v2limit.value==="pair" || (v2limit.value==="auto" && live);
         config={contract:"rigo.harness/v2",backend:native?"native":"studio",harness,environment,
           task:native?"block_transfer":environment==="libero-pro"?"libero_object_swap:0":"CoffeeServeMug:0",
@@ -127,7 +127,7 @@
         if (learned && franka) errors.push(t("This HIVE adapter expects Classic LIBERO.","此 HIVE 适配器要求 Classic LIBERO。"));
         if (!learned && !franka) errors.push(t("The Franka motion tools are unqualified for this LIBERO recipe.","这里的 Franka 工具尚未通过该 LIBERO 配方验证。"));
         if (tools.value.includes("+")) errors.push(t("plan_motion requires a verified planner. Check the matrix blocker.","plan_motion 需要验证过的规划器。请检查矩阵中的阻塞原因。"));
-        if (m.value==="text-only" && ["agentic_libero","capx","rax"].includes(h.value)) errors.push(t("This method needs vision or structured calls.","该方法需要视觉或结构化工具调用。"));
+        if (m.value==="text-only" && ["capx","rax"].includes(h.value)) errors.push(t("This method needs vision or structured calls.","该方法需要视觉或结构化工具调用。"));
         if (!franka) errors.push(t("Complete simulator.hive_pi with pinned metadata and provider settings in scripts/rigo_pi05_smoke.py.","根据 scripts/rigo_pi05_smoke.py 补全 simulator.hive_pi 的元数据和提供方配置。"));
       }
       notice(status,errors.join(" ")||t("Static checks passed. Verify the model, provider and worker before running.","静态检查通过。运行前请核对模型、提供方和仿真 Worker。"),!!errors.length);

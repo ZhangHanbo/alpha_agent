@@ -28,6 +28,34 @@ def test_catalogs_develop_submit_wait_and_export(transport, tmp_path):
     assert requests[-1][1] == "/api/v2/experiments/score/report"
 
 
+@pytest.mark.parametrize(("version", "key"), [("v2", "id"), ("v3", "name")])
+def test_retired_harness_on_older_servers_is_history_only(transport, version, key):
+    requests, replies = transport
+    client = StudioClient(version=version)
+    historical = {"id": "old", "harness": "agentic_libero"}
+    replies.extend(
+        [
+            {"harnesses": [{key: "agentic_libero"}, {key: "cap"}]},
+            {"experiments": [historical]},
+            historical,
+        ]
+    )
+    assert client.harnesses.list() == [{key: "cap"}]
+    assert client.experiments.list() == [historical]
+    assert client.experiment("old").report() == historical
+    if version == "v3":
+        settings = {"harness": {"name": "agentic_libero"}, "tasks": []}
+        with pytest.raises(ValueError, match="retired"):
+            client.plan(settings)
+    else:
+        settings = {"harness": "agentic_libero", "environment": "libero-pro", "task": "suite:0", "seeds": [1]}
+        with pytest.raises(ValueError, match="retired"):
+            client.develop_async(**settings)
+    with pytest.raises(ValueError, match="retired"):
+        client.evaluate(**settings)
+    assert [method for method, *_ in requests] == ["GET", "GET", "GET"]
+
+
 def test_reconnect_resumes_events_without_duplicates(transport):
     requests, replies = transport
     replies.extend(

@@ -87,7 +87,7 @@ class BoundModel:
         self._model = model
         self.identity = identity
         self._returned = identity.get("returned_model")
-        self._allowed = set(names) | {"finish", "observe", "revise", "run_skill", "recover"}
+        self._allowed = set(names) | {"finish", "observe", "recover"}
         self._verify()
 
     def _verify(self, result=None):
@@ -373,8 +373,6 @@ def resolve(config, path, registry, *, check=False, probe=False, host_run_id=Non
     sim = environment["simulator"]
     if check:
         check_worker(environment)
-        if plan["harness"]["name"] == "agentic_libero" and not find_spec("cap_harness"):
-            raise ValueError("Install cap-harness to use agentic_libero")
         if (
             method().describe().requires_artifact
             and not plan["evaluation"]["max_debug_trials"]

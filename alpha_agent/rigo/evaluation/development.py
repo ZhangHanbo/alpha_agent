@@ -7,6 +7,8 @@ import json
 from time import monotonic
 from uuid import uuid4
 
+from alpha_agent_sdk.contracts.harness import require_active_harness
+
 from ...integrations.harnesses import authoring
 from ..core.digest import fingerprint
 from .metrics import _total
@@ -344,6 +346,7 @@ def run_development(
     started = monotonic()
     harness = harness_factory()
     spec = harness.describe()
+    require_active_harness(spec.name)
     if not spec.supports_development:
         raise ValueError("This method has no preparation workflow")
     config = deepcopy(config)

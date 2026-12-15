@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator
 
+from alpha_agent_sdk.contracts.harness import require_active_harness
 from alpha_agent_sdk.contracts.v3 import HARNESS_V3, ExperimentConfigV3, HarnessSpecV3
 
 from ...core.digest import fingerprint
@@ -40,6 +41,7 @@ def _merge(defaults, overrides):
 def resolve_method(method, factories):
     _object(method, "harness", {"name", "settings"})
     name = method.get("name")
+    require_active_harness(name)
     if not isinstance(name, str) or name not in factories:
         raise ValueError(f"Unknown or unauthorized V3 harness: {name}")
     instance = factories[name]()

@@ -19,7 +19,7 @@ Alpha Agent studies how compact vision-language models learn to call robot tools
 
 [Simulation evaluation](docs/rigo-v2.md) uses `Rigo().evaluation` for task preparation, independent scoring and offline reports. Try `python examples/evaluation/paired.py --output ../runs/paired` after installing the offline host. The v1 deployment and isolated plugin entry points remain supported.
 
-Start with the [English guide](docs/site/en/index.md) or [中文指南](docs/site/zh/index.md). The [SDK](sdk/alpha_agent_sdk) provides a lightweight plugin API. Its host extra includes Rigo, the hosted agentic_libero loop, AlphaGym Franka and HIVE inference clients. The [release runbook](release/README.md) covers native builds. No public package index or hosted documentation is required.
+Start with the [English guide](docs/site/en/index.md) or [中文指南](docs/site/zh/index.md). The [SDK](sdk/alpha_agent_sdk) provides a lightweight plugin API. Its host extra includes Rigo, AlphaGym Franka and HIVE inference clients. The [release runbook](release/README.md) covers native builds. No public package index or hosted documentation is required.
 
 From an extracted release directory with a matching Python interpreter, use a fresh virtual environment. The smoke example starts only a loopback test model, a PyBullet simulation and a synthetic policy service.
 
@@ -58,7 +58,7 @@ alpha_agent/rigo/
   runtime/      session, worker, tools, verification, and belief
 ```
 
-Old Rigo Python imports resolve lazily through a shared compatibility resolver. The source tree and wheel contain the canonical directories. Run API harnesses with `rigo eval` and teachers with `rigo collect`. The default `agentic_libero` adapter, four code-policy adapters, optional RPent adapter, and RLinf integration live under `alpha_agent/integrations/`. Existing `alpha-agent rigo` and `alpha-agent harness run` commands remain available.
+Old Rigo Python imports resolve lazily through a shared compatibility resolver. The source tree and wheel contain the canonical directories. Run API harnesses with `rigo eval` and teachers with `rigo collect`. The four code-policy adapters (CaP by default), optional RPent adapter, and RLinf integration live under `alpha_agent/integrations/`. Existing `alpha-agent rigo` and `alpha-agent harness run` commands remain available.
 
 ## Run Rigo locally
 

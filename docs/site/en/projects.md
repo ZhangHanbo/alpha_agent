@@ -5,7 +5,7 @@ Start at the public SDK, then follow the evidence to the repository that owns th
 | Project | Owns | Inspect first |
 | --- | --- | --- |
 | `alpha_agent` | `alpha_agent_sdk`, Rigo lifecycle, tool verification, evaluation and Console | `sdk/alpha_agent_sdk`, `examples/` |
-| `agentic-on-liberopro` | Default decision loop, bounded RSI, CAP station | `cap_harness.hosted` and CAP service description |
+| `agentic-on-liberopro` | CAP runtime, native methods, Studio and CAP station | `cap_harness.hosted` and CAP service description |
 | `alpha_gym` | Playground and benchmark APIs, task resets, native action and scoring | `alpha_gym.envs`, environment descriptor |
 | `alpha_policy` | HIVE learned policy contract, replay adapters, inference service | `hive.learned`, policy metadata |
 

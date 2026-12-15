@@ -75,4 +75,4 @@ evaluation:
 
 ## HIVE 工具
 
-Classic 上用 `policy_only`、`model: null` 和 `toolset: [hive_pi05_libero]`。策略身份及上限放入本机 `evaluation_workers.libero_classic.hive_pi`，包含 `protocol`、回环 `endpoint`、完整 `expected_metadata` 和 `max_chunk_controls`。配套的 hive_smoke.py 使用临时的本地服务生成合成握手。换成 Agentic Libero 和能发函数调用的视觉模型后，仍可选择同一工具。它每次只执行允许的前缀，下一次从新观测预测。Franka 使用独立的 `hive_franka` 工具和[正式逐步接口](benchmark.md)。两种策略的观测、控制维度和图像预处理不同。
+Classic 上用 `policy_only`、`model: null` 和 `toolset: [hive_pi05_libero]`。策略身份及上限放入本机 `evaluation_workers.libero_classic.hive_pi`，包含 `protocol`、回环 `endpoint`、完整 `expected_metadata` 和 `max_chunk_controls`。配套的 hive_smoke.py 使用临时的本地服务生成合成握手。研究模式中选择 RAX Online 和能发函数调用的视觉模型后，仍可选择同一工具。它每次只执行允许的前缀，下一次从新观测预测。Franka 使用独立的 `hive_franka` 工具和[正式逐步接口](benchmark.md)。两种策略的观测、控制维度和图像预处理不同。

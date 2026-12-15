@@ -27,7 +27,7 @@ class EnvironmentConfig(_Section):
 class HarnessConfig(_Section):
     """Reviewed harness and optional frozen preparation artifact."""
 
-    kind: str = "agentic_libero"
+    kind: str = "cap"
     settings: dict[str, Any] = field(default_factory=dict)
     artifact: str | None = None
 

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from alpha_agent_sdk import HarnessSpec
 from alpha_agent.rigo.evaluation import run_experiment
 from alpha_agent.rigo.evaluation.adapters import make_harness, specs
 from alpha_agent.rigo.evaluation.development import run_development
@@ -117,7 +118,6 @@ def test_ca_p_uses_bound_reference_and_prior_experience():
         "aspire",
         "rax",
         "sym-ex",
-        "agentic_libero",
         "rpent",
         "rax-online",
     }
@@ -164,29 +164,17 @@ def test_offline_controller_verified_with_disjoint_initializations(name):
         run_development({"cases": [{"seed": 0, "partition": "heldout"}]}, **ports(name))
 
 
-@pytest.mark.cross_repo
-def test_agentic_libero_distinguishes_notes_drafts_and_launched_changes(monkeypatch):
-    pytest.importorskip("cap_harness.hosted")
-    from alpha_agent.rigo.evaluation import agentic
+def test_retired_harness_cannot_be_selected():
+    with pytest.raises(ValueError, match="Unknown built-in harness"):
+        make_harness("agentic_libero")
 
-    monkeypatch.setattr(agentic, "_verify", lambda *args: True)
-    actions = [
-        ("move", {}),
-        ("revise", {"experience_prompt": "Plan from wrist"}),
-        ("revise", {"skill_program": [{"tool": "move", "args": {}}]}),
-        ("run_skill", {}),
-        ("finish", {}),
-    ]
-    result = run_experiment(
-        {"cases": [{"seed": 1}], "continual": True},
-        **ports("agentic_libero", actions),
-    )
-    a, b = result["episodes"]
-    assert b["status"] == "completed", b.get("error")
-    assert b["outcome"]["rsi_submissions"]["submitted"] == 2
-    assert a["revisions"] == 0 and a["calls"] == 1
-    assert b["revisions"] == 1 and b["calls"] == 2
-    assert b["outcome"]["experience_update"]["working-notes.md"] == "Plan from wrist"
+    class Retired:
+        def describe(self):
+            return HarnessSpec("agentic_libero", "2", supports_development=True)
+
+    for submit in (run_experiment, run_development):
+        with pytest.raises(ValueError, match="retired"):
+            submit(ONE, **{**ports("cap"), "harness_factory": Retired})
 
 
 def test_native_worker_bridge_uses_existing_session_and_program_admission_barrier(monkeypatch, tmp_path):
@@ -311,9 +299,8 @@ def test_isolated_harness_preserves_existing_proposal_and_permission_boundary(ex
 
 
 @pytest.mark.cross_repo
-def test_cap_dynamic_references_validated_before_rehearsal_and_resolved_only_at_dispatch(monkeypatch):
+def test_cap_dynamic_references_validated_before_launch_and_resolved_only_at_dispatch():
     cap = pytest.importorskip("cap_harness.hosted.cap_backend")
-    from alpha_agent.integrations.harnesses import agentic_libero
 
     tools = cap.CAPTools("libero-pro", "fixture")
     steps = [
@@ -328,7 +315,7 @@ def test_cap_dynamic_references_validated_before_rehearsal_and_resolved_only_at_
         _steps = cap.CAPBackend._steps
         preflight = cap.CAPBackend.preflight
         run_policy = cap.CAPBackend.run_policy
-        harness = "agentic_libero"
+        harness = "sequence_fixture"
         observation_id = "0"
         finished = False
 
@@ -342,20 +329,22 @@ def test_cap_dynamic_references_validated_before_rehearsal_and_resolved_only_at_
         instance.tools = tools
         return instance
 
-    monkeypatch.setattr(agentic_libero, "verify_candidate", lambda *args: True)
-    actions = [
-        ("revise", {"skill_program": malformed}),
-        ("revise", {"skill_program": steps}),
-        ("run_skill", {}),
-        ("finish", {}),
-    ]
-    options = {**ports("agentic_libero", actions), "backend_factory": backend, "tools": tools}
-    (row,) = run_experiment(ONE, **options)["episodes"]
+    class Sequence:
+        def describe(self):
+            return {"name": "sequence_fixture", "version": "1"}
+
+        def run_episode(self, episode, model, tools, **kwargs):
+            assert not episode.run_policy({"skill_program": malformed})["started"]
+            assert not executed
+            return episode.run_policy({"skill_program": steps})
+
+    result = run_experiment(
+        ONE, harness_factory=Sequence, model_factory=lambda: None, backend_factory=backend, tools=tools
+    )
+    (row,) = result["episodes"]
     assert row["status"] == "completed", row.get("error")
     assert row["revisions"] == 0 and row["calls"] == 2
     assert executed[1] == ("sam3.segment_text", {"capture_id": capture, "prompt": "bottle"})
-    decisions = row["outcome"]["rsi_submissions"]["records"]
-    assert [record["decision"] for record in decisions] == ["rejected", "activated"]
 
 
 def test_rehearsal_must_use_distinct_actual_initial_state_before_dispatch():
@@ -375,9 +364,7 @@ def test_rehearsal_must_use_distinct_actual_initial_state_before_dispatch():
     assert launched == [51]
 
 
-@pytest.mark.cross_repo
-def test_agentic_public_prompt_keeps_current_artifact_ids_and_source_lineage():
-    pytest.importorskip("cap_harness.hosted")
+def test_public_prompt_keeps_current_artifact_ids_and_source_lineage():
     entries = [{"id": f"capture-{n}", "kind": "capture"} for n in range(50)]
     entries.append({"id": "mask", "kind": "mask", "parents": ["capture-49"], "scene_revision": 5})
 
@@ -393,13 +380,13 @@ def test_agentic_public_prompt_keeps_current_artifact_ids_and_source_lineage():
             return view
 
     history = []
-    options = {**ports("agentic_libero", [("finish", {})], history), "backend_factory": Indexed}
+    options = {**ports("rax-online", [("finish", {})], history), "backend_factory": Indexed}
     (row,) = run_experiment(ONE, **options)["episodes"]
     assert row["status"] == "completed", row.get("error")
     message = json.loads(history[0])[-1]
     observation = json.loads(message["content"])["observation"]
     assert observation["trial_id"] == "current" and observation["scene_revision"] == 5
-    assert observation["artifacts"] == entries[-48:]
+    assert observation["artifacts"][-2:] == entries[-2:]
 
 
 @pytest.mark.parametrize("name", ["aspire", "rax"])

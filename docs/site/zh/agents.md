@@ -6,15 +6,14 @@
 
 | 适配器 | 工作流 | 示例配置 |
 | --- | --- | --- |
-| Agentic Libero · `agentic_libero` | 根据当前观测与回执提议结构化调用，可选 [RSI](rsi.md) 限于本次尝试 | Franka 使用 `matched-arm` |
-| CaP · `cap` | 生成 Python 策略，递归补齐缺少的辅助函数 | `cap.franka` |
+| CaP · `cap`（默认） | 生成 Python 策略，递归补齐缺少的辅助函数 | `cap.franka` |
 | CaP-X · `capx` | 在同一初始状态下根据 RGB 和执行反馈修复代码 | `capx.m2` |
 | RAX · `rax` | 调用工具探索、编译程序、独立演练 | `rax.libero-pro` |
 | ASPIRE · `aspire` | 跨开发尝试修订，在独立案例中验证并冻结 | `aspire.cap` |
 
 ## 可选的 RPent 路径
 
-RPent 保留自己的规划器与模型生命周期。将含 `rigo_config` 和 `method` 的配置交给 `rigo eval --config`。它有独立适配器，不在上述五个 `harness.kind` 值内。
+RPent 保留自己的规划器与模型生命周期。将含 `rigo_config` 和 `method` 的配置交给 `rigo eval --config`。它有独立适配器，不在上述四个 `harness.kind` 值内。
 
 ## 比较前检查
 

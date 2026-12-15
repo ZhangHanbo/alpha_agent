@@ -6,8 +6,6 @@ import os
 from pathlib import Path
 import platform
 
-import pytest
-
 from alpha_agent.rigo.core.digest import fingerprint
 from alpha_agent.rigo.evaluation import run_development, run_experiment
 from alpha_agent.rigo.evaluation.reports import billing_for
@@ -34,12 +32,6 @@ class _Replay(Model):
     def complete(self, messages, *, tools=None):
         reply = super().complete(messages, tools=tools)
         assert "task_success" not in self.history[-1] and "native_score" not in self.history[-1]
-        if reply.tool_calls:
-            function = reply.tool_calls[0]["function"]
-            if function["name"] == "revise" and "experience_prompt" in json.loads(function["arguments"]):
-                # Learn from the public receipt only. The branches should diverge on the next case.
-                status = json.loads(messages[-1]["content"])["last_receipt"]["status"]
-                function["arguments"] = json.dumps({"experience_prompt": f"Previous target attempt was {status}."})
         return reply
 
 
@@ -57,14 +49,6 @@ SCRIPTS = {
     "rax-online": [MISS, HIT, FINISH],
     "sym-ex": [],
     "rpent": [FIRST, FIRST, RETRY, ("finish", {"status": "success", "summary": "Target reached."})],
-    "agentic_libero": [
-        ("revise", {"skill_program": [{"tool": "move", "args": MISS[1]}]}),
-        ("run_skill", {}),
-        ("revise", {"skill_program": [{"tool": "move", "args": HIT[1]}]}),
-        ("run_skill", {"mode": "restart"}),
-        ("revise", {"experience_prompt": "$last_receipt.status"}),
-        FINISH,
-    ],
 }
 
 
@@ -96,7 +80,7 @@ def _run(name, continual=False):
     assert all(r["calls"] == r["controls"] and r["revisions"] <= r["revision_limit"] for r in rows)
     assert all(g["episodes"] == g["scored"] == 2 and not g["incomplete"] for g in result["summary"])
     assert result["billing"] == billing_for([result, result])
-    revisable = name in {"capx", "agentic_libero"}
+    revisable = name == "capx"
     assert result["comparison"] == ("revision_budget" if revisable else "repeatability")
     assert result["paired_count"] == (1 if continual else 2), result["pairs"]
     assert (result["paired_online_delta_s"] is not None) == revisable
@@ -118,9 +102,6 @@ def _run(name, continual=False):
         assert all(r["calls"] == 2 and r["recoveries"][0]["status"] == "recovered" for r in rows)
         if name == "rpent":
             assert all(r["model_calls"] == 4 and r["outcome"]["native_planner"] is False for r in rows)
-    elif name == "agentic_libero":
-        assert all(len(r["trials"]) == 1 + r["revisions"] for r in rows)
-        assert all(r["outcome"]["rsi_submissions"]["submitted"] == 3 for r in rows)
     prompts = [json.loads(p)[0]["content"] for p in history]
     if continual:
         assert result["pairs"][1]["reasons"] == ["experience_digest"]
@@ -128,11 +109,12 @@ def _run(name, continual=False):
             first, second = [r for r in rows if str(r["revision_limit"]) == limit]
             assert branch[1]["episode_id"] == first["id"] and branch[1]["digest"] == second["experience_digest"]
             assert branch[2]["parent_digest"] == branch[1]["digest"]
-        assert any("Previous target attempt was failed." in p for p in prompts)
-        assert any("Previous target attempt was ok." in p for p in prompts)
+            assert branch[1]["entries"]["previous_controller.py"] == ("move(0)" if limit == "0" else "move(1)")
+        assert any("previous_controller.py" in p and "move(0)" in p for p in prompts)
+        assert any("previous_controller.py" in p and "move(1)" in p for p in prompts)
     else:
         assert not result["branches"]
-        assert not any("Previous target attempt was" in p for p in prompts)
+        assert not any("previous_controller.py" in p for p in prompts)
     return {**evidence, "result": result}
 
 
@@ -165,14 +147,12 @@ def _write(path, value):
     return sha256(path.read_bytes()).hexdigest()
 
 
-@pytest.mark.cross_repo
 def test_reproducible_offline_research_matrix(tmp_path):
-    v2 = pytest.importorskip("cap_harness.hosted.v2")
     target = Path(os.getenv("RIGO_V12_RESEARCH_OUTPUT", tmp_path))
     target.mkdir(parents=True, exist_ok=True)
     runs = {}
     records = {}
-    for name, continual in [*((name, False) for name in SCRIPTS), ("agentic_libero", True)]:
+    for name, continual in [*((name, False) for name in SCRIPTS), ("capx", True)]:
         key = name + ("-continual" if continual else "")
         evidence = _run(name, continual)
         replay = _run(name, continual)
@@ -187,13 +167,12 @@ def test_reproducible_offline_research_matrix(tmp_path):
         }
         records[key] = evidence["result"]
     total = billing_for(list(records.values()))
-    assert total["scoring_episodes"] == 36 and len(total["preparation_sources"]) == 2
+    assert total["scoring_episodes"] == len(records) * 4 and len(total["preparation_sources"]) == 2
     assert total["cost_usd"] is None  # No audited preparation cost on the synthetic Sym-Ex artifact.
     root = Path(__file__).resolve().parents[2]
     sources = [Path(__file__), Path(__file__).with_name("test_v2_evaluation_adapters.py")]
     sources.extend((root / "alpha_agent/rigo/evaluation").glob("*.py"))
     checksums = {str(p.relative_to(root)): sha256(p.read_bytes()).hexdigest() for p in sources}
-    checksums["cap_harness/hosted/v2.py"] = sha256(Path(v2.__file__).read_bytes()).hexdigest()
     _write(
         target / "manifest.json",
         {
@@ -201,7 +180,7 @@ def test_reproducible_offline_research_matrix(tmp_path):
             "No robot, production model or task benchmark. Timings reflect test execution only.",
             "python": platform.python_version(),
             "source_sha256": checksums,
-            "reproduce": "RIGO_V12_RESEARCH_OUTPUT=outputs/v12-research PYTHONPATH=.:sdk:../agentic-on-liberopro/src "
+            "reproduce": "RIGO_V12_RESEARCH_OUTPUT=outputs/v12-research PYTHONPATH=.:sdk "
             ".venv/bin/python -m pytest -q tests/integration/test_v2_research_matrix.py",
             "first_run_billing": total,
             "runs": runs,

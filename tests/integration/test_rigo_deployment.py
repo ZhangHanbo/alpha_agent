@@ -1,6 +1,7 @@
 """Exercise fail-closed attachment and policy admission without hardware or network."""
 
 import asyncio
+import json
 from base64 import b64encode
 from contextlib import asynccontextmanager
 from io import BytesIO
@@ -8,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from time import time
 
+import httpx
 import pytest
 
 from alpha_agent.rigo.app.matrix import plan
@@ -59,6 +61,12 @@ def test_one_factor_plan(tmp_path):
     assert len(trial["cases"]) == 2
     groups = trial["cells"]
     assert len(groups) == 4 and groups["C"]["blocker"]
+    assert {key: item["config"]["harness"]["kind"] for key, item in groups.items()} == {
+        "A": "cap",
+        "B": "capx",
+        "C": "cap",
+        "D": "cap",
+    }
     for key, axis in zip("BCD", ("harness", "model", "tools"), strict=True):
         assert {name for name, value in groups[key]["digests"].items() if groups["A"]["digests"][name] != value} == {
             axis
@@ -202,11 +210,10 @@ def test_duplicate_read_is_a_cached_receipt():
 
 
 @pytest.mark.cross_repo
-def test_archived_station_review_never_activates(monkeypatch, tmp_path):
-    pytest.importorskip("cap_harness.hosted")
+def test_archived_station_review_never_activates(tmp_path):
     pytest.importorskip("alpha_gym.station")
     from alpha_agent.rigo.app.station_review import review_station
-    from tests.integration.test_agentic_libero_hosted import _client
+    from alpha_agent.rigo.drivers.chat import ChatClient, ChatProfile
 
     @asynccontextmanager
     async def connect(_):
@@ -215,16 +222,20 @@ def test_archived_station_review_never_activates(monkeypatch, tmp_path):
     root = tmp_path / "station"
     asyncio.run(observe_station(read_json(BASE), output=root, connect=connect))
     requests = []
-    model = _client([("revise", {"task_plan": "Review scene"}), ("finish", {})], requests)
-    outcome = review_station(
-        root / "episodes/00000",
-        "Review the recorded evidence",
-        model=model,
-        settings={"vision": False, "rsi": {"max_revisions_per_episode": 1}},
-    )
+    replies = iter(["OK", "Review scene"])
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        choice = {"message": {"role": "assistant", "content": next(replies)}, "finish_reason": "stop"}
+        return httpx.Response(200, json={"model": "fixture", "choices": [choice]})
+
+    model = ChatClient(ChatProfile("https://fixture.invalid", "fixture"), transport=httpx.MockTransport(respond))
+    folder = root / "episodes/00000"
+    outcome = review_station(folder, "Review the recorded evidence", model=model, settings={"vision": False})
     assert outcome["review_only"] and not outcome["executed_requests"]
-    declarations = {t["function"]["name"]: t["function"] for t in requests[1]["tools"]}
-    assert set(declarations) == {"finish", "revise"}
-    assert set(declarations["revise"]["parameters"]["properties"]) == {"task_plan", "experience_prompt"}
-    revision = outcome["rsi"]["revisions"][0]
-    assert revision["sandbox_verified"] and revision["reason"] == "operator_approval_unavailable"
+    assert outcome["review"] == "Review scene" and len(outcome["model_completions"]) == 1
+    assert len(requests) == 2 and all("tools" not in request for request in requests)
+    assert "Review the recorded evidence" in requests[1]["messages"][1]["content"]
+    with pytest.raises(ValueError, match="cannot revise"):
+        review_station(folder, "Review", model=model, settings={"rsi": {"max_revisions_per_episode": 1}})
+    assert len(requests) == 2

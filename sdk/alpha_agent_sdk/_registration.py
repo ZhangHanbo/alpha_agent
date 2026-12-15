@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction, signature
 
 from .contracts import ContractError, HARNESS_VERSION, HarnessSpec, HarnessSpecV3
+from .contracts.harness import require_active_harness
 
 
 def _bind(function, method, *args, **kwargs):
@@ -43,6 +44,7 @@ def valid_label(value):
 
 
 def hosted_description(adapter, name, version):
+    require_active_harness(name)
     info = _description(adapter)
     if not isinstance(info, dict):
         raise ContractError("A v1 harness must return a dict from describe(), not a v2 HarnessSpec")
@@ -64,6 +66,7 @@ def checked_harness(factory, expected=None):
     _bind(factory, "factory")
     adapter = factory()
     spec = _description(adapter)
+    require_active_harness(getattr(spec, "name", None))
     if isinstance(spec, HarnessSpecV3):
         if not valid_label(spec.name) or not valid_label(spec.version):
             raise ContractError("Expected a named, versioned HarnessSpecV3")

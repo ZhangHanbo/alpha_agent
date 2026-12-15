@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from typing import Protocol
 
 HARNESS_VERSION = "rigo.harness/v1"
-DEFAULT_HARNESS = "agentic_libero"
+DEFAULT_HARNESS = "cap"
 
 
 class Completion(Protocol):

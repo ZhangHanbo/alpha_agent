@@ -14,8 +14,8 @@ def _object(**properties):
     return {"type": "object", "properties": properties, "additionalProperties": False}
 
 
-def _count(limit, minimum=1):
-    return {"type": "integer", "minimum": minimum, "maximum": limit}
+def _count(limit):
+    return {"type": "integer", "minimum": 1, "maximum": limit}
 
 
 class Method:
@@ -30,22 +30,6 @@ class Method:
         return make_harness(self.spec.name).run_episode(
             trial, model, tools, artifact=artifact, experience=experience, settings=settings
         )
-
-
-class OnlinePractice(Method):
-    """Optional warm-up on authorized layouts. Only completed debug notes can reach testing."""
-
-    def debug_task(self, task, model, tools, *, experience, settings):
-        def practice(trial):
-            return self.run_trial(trial, model, tools, artifact=None, experience=experience, settings=settings)
-
-        while task.remaining:
-            result = task.run_debug_trial(practice)
-            if result["success"] and result.get("program_ok") is not False:
-                if result["outcome"].get("experience_update"):
-                    task.apply_experience(result["trial_id"])
-                break
-        return None
 
 
 class _Search:
@@ -79,7 +63,7 @@ def builtin_factories():
     common = ("libero-pro", "robocasa", "alphagym")
     result: dict = {"policy_only": PolicyOnly}
 
-    def register(name, label, *, budget=0, schema=None, defaults=None, environments=common, adapter=Method, **options):
+    def register(name, label, *, budget=0, schema=None, defaults=None, environments=common, **options):
         method = METHODS[name]
         spec = HarnessSpecV3(
             name,
@@ -90,14 +74,14 @@ def builtin_factories():
             settings_schema=schema or _object(),
             default_settings=defaults or {},
             default_debug_trials=budget,
-            supports_debugging=bool(budget) or adapter is OnlinePractice,
+            supports_debugging=bool(budget),
             requires_model=method.requires_model,
             requires_program=method.requires_program,
             requires_images=method.factory.requires_images,
             requires_artifact=method.factory.requires_artifact,
             **options,
         )
-        result[name] = partial(SearchMethod if budget else adapter, spec)
+        result[name] = partial(SearchMethod if budget else Method, spec)
 
     register("cap", "CaP", schema=_object(max_helpers=_count(16)), defaults={"max_helpers": 6})
     register(
@@ -134,31 +118,6 @@ def builtin_factories():
         defaults={"max_turns": 32},
     )
     register("sym-ex", "Sym-Ex · Frozen", experience_format="sym-ex", environments=("libero-pro",))
-    register(
-        "agentic_libero",
-        "Agentic Libero",
-        adapter=OnlinePractice,
-        requires_tool_calls=True,
-        supports_continual_learning=True,
-        schema=_object(
-            max_turns=_count(256),
-            instructions={"type": "string", "maxLength": 4096},
-            rsi=_object(
-                max_submissions=_count(256, 0),
-                editable={
-                    "type": "array",
-                    "items": {"type": "string", "enum": ["task_plan", "experience_prompt", "skill_program"]},
-                    "uniqueItems": True,
-                    "minItems": 1,
-                },
-            ),
-        ),
-        defaults={
-            "max_turns": 16,
-            "instructions": "",
-            "rsi": {"max_submissions": 16, "editable": ["task_plan", "experience_prompt", "skill_program"]},
-        },
-    )
     if find_spec("cap_harness") and find_spec("cap_harness.hosted.v3"):
         from cap_harness.hosted.v3 import native_factories
 

@@ -1,6 +1,6 @@
 # Connect a model
 
-Use `model.profile` in a portable run. Resolve it through `api_models` in the machine-local file. The default harness needs structured calls and, by default, camera input.
+Use `model.profile` in a portable run. Resolve it through `api_models` in the machine-local file. CaP generates Python from text by default. Enable vision for image input and select a compatible model.
 
 | Transport | Required preparation |
 | --- | --- |

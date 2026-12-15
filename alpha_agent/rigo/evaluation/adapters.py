@@ -160,28 +160,6 @@ class _SymEx(_Code):
     requires_artifact = True
 
 
-class _AgenticLibero:
-    spec = HarnessSpec(
-        "agentic_libero",
-        "2.0",
-        supports_debugging=True,
-        supports_recovery=True,
-        supports_continual_learning=True,
-    )
-    requires_artifact = False
-    requires_images = False
-
-    def describe(self):
-        return self.spec
-
-    def run_episode(self, episode, model, tools, *, artifact=None, experience=None, settings=None):
-        from .agentic import run_agentic
-
-        if artifact is not None:
-            raise ValueError("Agentic Libero uses online decisions and read-only experience, not an imported program")
-        return run_agentic(episode, model, tools, experience or {}, settings or {})
-
-
 @dataclass(frozen=True)
 class MethodInfo:
     label: str
@@ -233,13 +211,6 @@ METHODS = {
     ),
     _SymEx.spec.name: MethodInfo(
         "Sym-Ex", _SymEx, "Execute an independently approved frozen policy", accepts_artifact=True, requires_model=False
-    ),
-    _AgenticLibero.spec.name: MethodInfo(
-        "Agentic Libero",
-        _AgenticLibero,
-        "Online decisions and executable skill revision",
-        accepts_artifact=False,
-        requires_model=True,
     ),
 }
 

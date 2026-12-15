@@ -1,13 +1,13 @@
-"""Offline Harness port for a sealed station observation. Never imports a CAP client."""
+"""Read-only review of a sealed station observation. No live robot or policy runtime."""
 
+from contextlib import nullcontext
 from copy import deepcopy
 from time import monotonic
 
 from ..core.jsonio import read_json
 from ..recording import validate_bundle
 from ..recording.commands import safe_file
-from ..runtime.tools.bindings import ToolBindings
-from .harnesses import make_harness_run
+from .harness_access import require_public_view
 
 
 class StationReviewPort:
@@ -74,15 +74,37 @@ def review_station(directory, instruction, *, model, settings, wall_s=120):
     """Use an explicitly supplied model on public recorded data. No implicit external model selection."""
     if type(wall_s) not in (float, int) or not 0 < wall_s <= 900:
         raise ValueError("Bound station review to at most 900 seconds")
-    method = make_harness_run(
-        {"runtime": {"simulation": False}, "harness": {"kind": "agentic_libero", "settings": settings}}, model=model
-    )
-    port = StationReviewPort(directory, instruction, vision=method.settings["vision"], wall_s=wall_s)
-    method.preflight()
-    start = len(model.audit)
-    outcome = method.binding.run_episode(port, model, ToolBindings({}), settings=method.settings)
+    from ...integrations.harnesses._method import observation_message
+
+    if not isinstance(settings, dict) or settings.keys() - {"vision"}:
+        raise ValueError("Station review accepts only the vision setting and cannot revise or execute policies")
+    vision = settings.get("vision", True)
+    if type(vision) is not bool or (vision and not model.identity.get("images", False)):
+        raise ValueError("Use a vision-capable review model or set vision to false")
+    port = StationReviewPort(directory, instruction, vision=vision, wall_s=wall_s)
+    snapshot = port.observe()
+    require_public_view(snapshot)
+    messages = [
+        {
+            "role": "system",
+            "content": "Review this archived observation. Describe the evidence and uncertainties in text.",
+        },
+        observation_message(snapshot, include_images=vision),
+    ]
+    cancel = getattr(model, "cancel_when", None)
+    with cancel(lambda: port.finished) if cancel else nullcontext():
+        model.preflight()
+        if port.finished:
+            raise TimeoutError("Station review expired")
+        start = len(model.audit)
+        response = model.complete(messages)
+    if port.finished:
+        raise TimeoutError("Station review expired")
+    if getattr(response, "tool_calls", ()) or not isinstance(response.text, str) or not response.text.strip():
+        raise ValueError("Station review requires a text-only response")
+    port.finish()
     return {
-        **outcome,
+        "review": response.text.strip(),
         "episode_id": port.episode_id,
         "model": model.identity,
         "model_completions": model.audit[start:],

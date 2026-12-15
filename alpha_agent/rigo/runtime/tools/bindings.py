@@ -25,7 +25,6 @@ _PRESETS = {
 }
 DEFAULT_PROFILES = MappingProxyType(
     {
-        "agentic_libero": "manipulation",
         "cap": "cap.franka",
         "capx": "capx.m2",
         "aspire": "aspire.cap",

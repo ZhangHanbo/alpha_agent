@@ -97,12 +97,16 @@ def test_replaced_program_invalidates_recovery_cause_even_on_same_scene():
     assert row["revisions"] == 1 and not row["recoveries"]
 
 
-@pytest.mark.cross_repo
 def test_terminal_reason_and_legacy_quota_are_not_silently_overwritten():
-    report = run_experiment({**SCORE, "settings": {"max_turns": 1}}, **ports("agentic_libero", [("move", {})]))
+    class Limited(Method):
+        def run_episode(self, episode, model, tools, **kwargs):
+            episode.finish()
+            return {"stop_reason": "decision_budget_exhausted"}
+
+    report = run(Limited)
     assert report["episodes"][0]["termination_reason"] == "decision_budget_exhausted"
     with pytest.raises(ValueError, match="revision_limits"):
-        run_experiment({**SCORE, "settings": {"rsi": {"max_revisions_per_episode": 0}}}, **ports("agentic_libero"))
+        run(Limited, settings={"rsi": {"max_revisions_per_episode": 0}})
 
 
 def test_online_rax_uses_only_the_scoring_loop():

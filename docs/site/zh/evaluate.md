@@ -8,7 +8,7 @@
 
 | 组别 | 相对于 A 的单项变化 |
 | --- | --- |
-| A | `agentic_libero`、`commercial-vlm`、`matched-arm` |
+| A | `cap`、`commercial-vlm`、`matched-arm` |
 | B | 替换为 `capx` |
 | C | 使用固定版本的 `qwen3.5-4b` |
 | D | 在工具中加入 `plan_motion` |

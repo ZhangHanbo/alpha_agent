@@ -134,7 +134,8 @@ def test_v2_configuration_and_experiment_import(page, lang):
     page.locator("#eval-env").select_option("libero-pro")
     config = json.loads(page.locator(".code-area code").text_content())
     assert config["backend"] == "studio" and config["revision_limits"] == [0]
-    page.locator("#eval-method").select_option("agentic_libero")
+    expect(page.locator('option[value="agentic_libero"]')).to_have_count(0)
+    page.locator("#eval-method").select_option("capx")
     assert json.loads(page.locator(".code-area code").text_content())["revision_limits"] == [0, 2]
     visit(page, f"{lang}/episode.html")
     page.locator("#evidence-format").select_option("experiment")

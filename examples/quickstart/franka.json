@@ -5,7 +5,7 @@
     "env_task": "block_transfer",
     "env_options": {"control_mode": "cartesian"}
   },
-  "harness": {"kind": "agentic_libero", "settings": {"rsi": {"max_revisions_per_episode": 0}}},
+  "harness": {"kind": "cap", "settings": {}},
   "model": {"profile": "commercial-vlm"},
   "tools": {"profile": "matched-arm"},
   "runtime": {"mode": "bounded_auto", "max_calls": 64, "max_controls": 1600, "max_controls_per_call": 400, "max_wall_s": 900},

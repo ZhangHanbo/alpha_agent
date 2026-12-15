@@ -110,7 +110,7 @@ def _limits(config, revisable):
         raise ValueError("Expected objects for settings and settings.rsi")
     for data in (settings, settings.get("rsi", {})):
         if {"max_revisions_per_episode", "revision_limits"} & data.keys():
-            raise ValueError("Use top-level revision_limits and settings.rsi.max_submissions for evaluation")
+            raise ValueError("Use top-level revision_limits to set the v2 evaluation budget")
     if "revision_limits" in config and "max_revisions_per_episode" in config:
         raise ValueError("Supply only revision_limits or max_revisions_per_episode")
     limits = config.get("revision_limits")
@@ -170,10 +170,6 @@ def run_experiment(
     frozen = artifact is not None or prepared is not None
     revisable = spec.get("supports_debugging", False) and not (frozen and spec["name"] == "capx")
     cases, limits = _schedule(config, revisable=revisable)
-    if spec["name"] == "agentic_libero":
-        from cap_harness.hosted.v2 import validate_settings
-
-        validate_settings(config.get("settings", {}), simulation=True)
     if config.get("continual") and (not spec.get("supports_continual_learning") or (frozen and not revisable)):
         raise ValueError("Continual evaluation requires an online method that can update experience")
     comparison = ("revision_budget" if revisable else "repeatability") if len(limits) > 1 else "single"

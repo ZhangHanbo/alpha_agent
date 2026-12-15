@@ -87,10 +87,13 @@ import json, sys
 from alpha_agent.rigo.core.installed import _verified_files, installed_alphagym_identity
 from alpha_agent.rigo.evaluation import run_development, run_experiment
 from alpha_agent_sdk import HarnessRegistry, ExperimentConfig, Rigo
-from cap_harness.hosted import v2
+from alpha_agent.rigo.contracts.harness import DEFAULT_HARNESS
+from alpha_agent.rigo.evaluation.adapters import METHODS
 from cap_harness.hosted.cap_backend import CAPTools
 from hive.learned import LearnedPolicySpec
 assert callable(HarnessRegistry.develop)
+assert DEFAULT_HARNESS == "cap" and DEFAULT_HARNESS in METHODS
+assert "agentic_libero" not in METHODS
 components = json.loads(Path(sys.argv[1]).read_text())["components"]
 for name, item in components.items():
     expected = item["identity"]

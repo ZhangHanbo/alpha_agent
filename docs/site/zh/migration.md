@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-保留 v1 和插件导入。仿真评测改用 `Rigo.evaluation`，在 v2 工厂注册表注册新实例。旧版嵌套改写限额只能用于部署。将草稿限制迁到 `settings.rsi.max_submissions`，计分上限迁到顶层 `revision_limits`。历史资料缺少成本时保留未知。[完整迁移示例](experiments.md)
+保留 v1 和插件导入。仿真评测改用 `Rigo.evaluation`，在 v2 工厂注册表注册新实例。`agentic_libero` 已移除。请为新实验显式选择方法并移除 RSI 参数。[历史 RSI 证据](rsi.md)保留原方法名。历史资料缺少成本时保留未知。[完整迁移示例](experiments.md)
 
 Python 改动按包版本追踪，传输兼容性查阅[协议表](protocols.md)。切换组件前保留一份已验证的 Bundle。
 

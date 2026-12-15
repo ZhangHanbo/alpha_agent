@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from alpha_agent_sdk.contracts import ExperimentConfig, HARNESS_V2, HARNESS_V3
+from alpha_agent_sdk.contracts.harness import require_active_harness
 
 from ...core.digest import fingerprint
 from ...core.jsonio import compact_json, json_value, read_json, write_new_json
@@ -57,6 +58,7 @@ def _validate(config):
             continue
         if not isinstance(value, str) or not value or value.strip() != value:
             raise ValueError(f"Expected a named {name}")
+    require_active_harness(config.harness)
     if config.environment.startswith("real."):
         raise ValueError("v2 evaluation accepts simulation only")
     if type(config.continual) is not bool or not isinstance(config.settings, dict):

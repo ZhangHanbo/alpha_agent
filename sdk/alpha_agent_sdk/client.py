@@ -12,6 +12,8 @@ from typing import Any
 from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
+from .contracts.harness import is_retired_harness, require_active_harness
+
 
 class StudioError(RuntimeError):
     """HTTP rejection, invalid response or failed asynchronous operation."""
@@ -40,7 +42,12 @@ class _Catalog:
         self.client, self.name = client, name
 
     def list(self) -> list[dict]:
-        return self.client._json(self.name)[self.name]
+        rows = self.client._json(self.name)[self.name]
+        if self.name == "harnesses":
+            # Older Studio processes may still advertise retired methods.
+            key = "name" if self.client.version == "v3" else "id"
+            return [row for row in rows if not is_retired_harness(row.get(key))]
+        return rows
 
 
 class Experiment:
@@ -203,6 +210,7 @@ class StudioClient:
         return self._events(f"episodes/{quote(identity, safe='')}", after)
 
     def _submit(self, endpoint, harness, environment, task, seeds, options: Mapping) -> Experiment:
+        require_active_harness(harness)
         data = {key: value for key, value in options.items() if value is not None}
         data.update(harness=harness, environment=environment, task=task, seeds=list(seeds))
         data.setdefault("id", uuid4().hex)
@@ -228,6 +236,8 @@ class StudioClient:
         if isinstance(config, str | Path):
             config = json.loads(Path(config).read_text(encoding="utf-8"))
         data = config.to_dict() if hasattr(config, "to_dict") else dict(config)
+        harness = data.get("harness")
+        require_active_harness(harness.get("name") if isinstance(harness, Mapping) else harness)
         # This client already owns its loopback origin. A portable config cannot redirect it.
         data.pop("studio_url", None)
         if "artifact" in data:

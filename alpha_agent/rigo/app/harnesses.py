@@ -361,6 +361,8 @@ def _definition(config):
     definition = config.get("harness", {})
     if not isinstance(definition, dict) or definition.keys() - {"kind", "settings", "artifact"}:
         raise ValueError("A harness config requires a kind and optional settings or artifact")
+    if "kind" not in definition and isinstance(definition.get("settings"), dict) and "rsi" in definition["settings"]:
+        raise ValueError("The previous RSI default was retired. Select a harness and its settings explicitly.")
     return {"kind": DEFAULT_HARNESS, **definition}
 
 

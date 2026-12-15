@@ -8,7 +8,7 @@ Use `Rigo.matrix` for named development variants. Replace exactly one of harness
 
 | Group | Single change relative to A |
 | --- | --- |
-| A | `agentic_libero`, `commercial-vlm`, `matched-arm` |
+| A | `cap`, `commercial-vlm`, `matched-arm` |
 | B | Switch to `capx` |
 | C | Use the pinned `qwen3.5-4b` model |
 | D | Add `plan_motion` to the tools |
