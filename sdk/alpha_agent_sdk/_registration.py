@@ -72,6 +72,18 @@ def checked_harness(factory, expected=None):
             raise ContractError("Expected a named, versioned HarnessSpecV3")
         if expected is not None and spec != expected:
             raise ContractError("HarnessSpec changed since registration")
+        if not valid_label(spec.experience_format) or (
+            spec.layout_protocol is not None and not valid_label(spec.layout_protocol)
+        ):
+            raise ContractError("Expected a named experience_format and optional layout_protocol")
+        for field in ("required_tools", "supported_environments"):
+            labels = getattr(spec, field)
+            if (
+                not isinstance(labels, (list, tuple))
+                or not all(map(valid_label, labels))
+                or len(labels) != len(set(labels))
+            ):
+                raise ContractError(f"Expected unique names in HarnessSpecV3.{field}")
         for field in (
             "requires_artifact",
             "requires_images",

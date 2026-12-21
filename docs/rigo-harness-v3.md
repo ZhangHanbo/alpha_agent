@@ -51,9 +51,52 @@ General-purpose, target-independent preparation can be implemented in `prepare()
 
 For a trusted installed method, declare a package entry point in the `rigo.harness.v3` group. The entry-point name must match the returned spec. Enable names explicitly in the host's comma-separated `RIGO_TRUSTED_HARNESSES_V3`. This imports trusted Python in the host process. External wheels use the existing `rigo.plugin/v1` worker and the enabled digest in the local plugin catalog. Select an enabled compatible wheel by its manifest ID. The worker can propose authorized actions and sequences but has no reset operation.
 
+## Local CAP simulation
+
+A workstation with CAP and its simulator runtimes can run LIBERO-Pro or fixed-base RoboCasa directly. No Studio process or HTTP request is required. Rigo owns scheduling, budgets, scoring and the output inventory. CAP resolves installed tasks, approved libraries and service profiles, creates one simulator worker per Trial and returns native evidence.
+
+| Input | Deployment selection |
+|---|---|
+| `rigo.harness/v3` | Choose `backend` explicitly. Use `cap` for local CAP, `studio` for loopback Studio, or `native` for AlphaGym. |
+| `alpha.eval/v1` research | A machine-local `evaluation_backends` mapping selects CAP. Other research environments retain their AlphaGym path. |
+| `alpha.eval/v1` benchmark | AlphaGym owns the native evaluation protocol. |
+
+The explicit V3 backend wins. An explicit `studio_url` selects Studio and conflicts with any other explicit backend. In its absence, machine bindings apply. Without bindings, a V3 task list consisting only of LIBERO-Pro and RoboCasa keeps its historical Studio default. A failed binding never triggers a retry on another host.
+
+In a source installation with compatible Alpha SDK, host and CAP checkouts, install the separate example package from the CAP workspace. This example uses only a deterministic model and simulated gripper. Its score comes from the benchmark, so a complete test can have zero successes.
+
+```bash
+example=../agentic-on-liberopro/examples/minimal_harness
+python -m pip install -e "$example"
+export RIGO_TRUSTED_HARNESSES_V3=minimal_harness
+export RIGO_TRUSTED_MODELS_V1=fixture_model
+export RIGO_LOCAL_CONFIG="$example/rigo.local.json"
+rigo eval --config "$example/libero.json" --dry-run
+rigo eval --config "$example/portable.json" --preflight
+rigo eval --config "$example/libero.json" --output outputs/local-libero
+```
+
+The same local settings work from a plain Python process. To use different interpreters, add machine-local `cap.interpreters` entries keyed by environment. Paths for interpreters, `cap.services`, `cap.libraries` and `cap.state` are relative to the local settings file. Keep endpoints and credentials out of experiment inputs. A service profile may still require external robotics providers for other methods.
+
+```python
+from pathlib import Path
+from alpha_agent_sdk import Rigo
+
+example = Path("../agentic-on-liberopro/examples/minimal_harness")
+service = Rigo(local=example / "rigo.local.json").evaluation
+source = example / "portable.json"
+ready = service.preflight(source)
+report = service.evaluate(
+    source, expected_config_digest=ready.plan.config_digest, output="outputs/portable-libero"
+)
+print(service.verify(report.output).summary.to_dict())
+```
+
+Raw V3 accepts a named CAP service profile in `tools`. The portable research contract grants exactly the ordered `agent.toolset` names and rejects methods that require unrestricted CAP Python. Approval of an experience format does not grant access to other methods' libraries. Authorize named readers and environments on the CAP host.
+
 ## Studio
 
-Use a loopback Studio server for `libero-pro` and `robocasa`. The Rigo SDK automatically selects this backend for these environments, or you can set `backend` to `studio`. Configure `studio_url` in the machine's Rigo local JSON. Use `StudioClient(..., version="v3")` to monitor or stop a job.
+A loopback Studio server remains available for interactive monitoring of `libero-pro` and `robocasa`. Configure `studio_url` in the machine's Rigo local JSON. Use `StudioClient(..., version="v3")` to monitor or stop a job.
 
 ```python
 from alpha_agent_sdk import HARNESS_V3, StudioClient
@@ -75,7 +118,9 @@ Resume event reads with `client.experiment(id).events(after=seq)`. Inspect `job.
 
 ## Evidence and experience
 
-The native output contains `experiment.json`, `events.jsonl`, per-trial bundles and `report.json`. Single-budget reports expose `summary`. Matrix reports expose `groups` and matching evidence. Overall success counts successful autonomous debug and test trials over all actual trials. Independent success uses test trials only. Missing scores or unknown preparation history prevent a full ranking.
+A V3 local output contains `experiment.json`, `events.jsonl` and `report.json`. CAP videos use relative paths in the Trial's `videos[].url`. The portable export also writes `components.json`, case and trial ledgers and `native/rigo.json`. Verify the complete directory with `service.verify(path)` before replay. This checks the file inventory, raw judgments and budget tables. Historical references can point to older runs. Copy the original run if those clips are also required. Local CAP reserves explicit V3 request IDs and portable UUIDs (`host_run_id`) in `cap.state/.requests`. The default state directory is `~/.local/state/cap-harness`. A second script launched in a different working directory reuses the same reservation. The portable AlphaGym default is the output parent's `.requests` directory. See [metrics and comparisons](evaluation/metrics.md).
+
+Single-budget reports expose `summary`. Matrix reports expose `groups` and matching evidence. Overall success counts successful autonomous debug and test trials over all actual trials. Independent success uses test trials only. Missing scores or unknown preparation history prevent a full ranking.
 
 For native AlphaGym, the machine-local `v3_experience` object maps names to JSON entry maps. An optional `library_digest` pins the snapshot. The `v3_artifacts` object maps names to frozen JSON bundles under an earlier run's `artifacts/` directory. Relative paths resolve against the local configuration directory. Select the name with `tasks[].artifact`. Rigo checks content digest, task and method identity, and counts prior target debugging once. Keep unknown or over-budget full histories separate from deployment-only results. Studio uses its own named experience and frozen artifact catalog.
 

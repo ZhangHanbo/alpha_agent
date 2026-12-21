@@ -5,7 +5,7 @@ from time import monotonic
 
 from ...core.digest import fingerprint
 from ..experiment import _update
-from .reports import group_summary, pairs, curve, learning_point
+from .reports import aggregate, learning_point
 from .task import TaskRun
 
 
@@ -40,28 +40,6 @@ def _schedule(plan, budgets):
             if len(budgets) > 1:
                 item["id"] = f"{base['id']}-b{budget}"
             yield item, budget
-
-
-def _group(tasks, budget, expected):
-    selected = [task for task in tasks if task["budget"] == budget]
-    done = len(selected) == expected and all(task["status"] == "completed" for task in selected)
-    return {
-        "budget": budget,
-        "task_ids": [row["id"] for row in selected],
-        "summary": group_summary(selected, complete=done),
-        "complete": done,
-        "learning": [
-            {
-                **task["learning"],
-                "debug_trials": task["summary"]["debug_trials"],
-                "test_sr": task["summary"]["test_sr"],
-                "online_s": task["summary"]["total_online_s"],
-                "direct_sr": task["summary"]["test_sr"] if task["summary"]["debug_trials"] == 0 else None,
-            }
-            for task in selected
-            if "learning" in task
-        ],
-    }
 
 
 def run_experiment(plan, *, bindings, emit=None, cancelled=None):
@@ -112,20 +90,16 @@ def run_experiment(plan, *, bindings, emit=None, cancelled=None):
         tasks.append(run.seal(elapsed))
         if run.record["status"] == "cancelled":
             break
-    groups = [_group(tasks, b, len(plan["tasks"])) for b in budgets]
-    status = "completed" if all(g["complete"] for g in groups) else "incomplete"
+    statistics = aggregate(plan, tasks)
+    status = "completed" if all(group["complete"] for group in statistics["groups"]) else "incomplete"
     if cancelled() or any(t["status"] == "cancelled" for t in tasks):
         status = "cancelled"
-    matched = pairs(tasks, budgets)
     return {
         "id": plan["id"],
         "contract": "rigo.harness/v3",
         "status": status,
         "tasks": tasks,
-        "groups": groups,
-        "summary": groups[0]["summary"] if len(groups) == 1 else {},
-        "pairs": matched,
-        "curve": curve(tasks, groups, matched),
+        **statistics,
         "branches": branches,
         "continual": continual,
         "sequential": sequential,

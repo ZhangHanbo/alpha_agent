@@ -8,7 +8,7 @@ from ...core.digest import fingerprint
 from ..metrics import _total
 from ..experiment import _update
 from ..protocol import Halt, harness_spec, public
-from .reports import history_for, success, summarize
+from .reports import historical_overhead, history_for, success, summarize
 from .trial import TaskMeter, run_trial
 
 
@@ -345,21 +345,22 @@ class TaskRun:
     def seal(self, update_s=0.0):
         record = self.record
         combined = self.history + self.trials
-        prior = [
-            {"online_s": r.get("debug_overhead_s", 0.0), "cost_usd": r.get("debug_overhead_usd", 0.0)}
-            for r in self.history
-        ]
+        prior = historical_overhead(self.history)
         extra = max(
             self.extra_s + update_s,
             monotonic() - self.started - sum(t["online_s"] + t["finalize_s"] for t in self.trials),
         )
-        overhead = [*prior, {"online_s": extra, "cost_usd": self.extra_usd}]
+        overhead = [
+            prior,
+            {"task_overhead_s": extra, "task_overhead_usd": self.extra_usd, "overhead_calls": self.extra_calls},
+        ]
         record.update(
             trials=combined,
-            overhead_s=_total(overhead, "online_s"),
-            overhead_usd=_total(overhead, "cost_usd"),
+            overhead_s=_total(overhead, "task_overhead_s"),
+            experience_update_s=update_s,
+            overhead_usd=_total(overhead, "task_overhead_usd"),
             model_calls=self.model_calls,
-            overhead_calls=self.extra_calls + sum(t.get("debug_overhead_model_calls", 0) for t in self.history),
+            overhead_calls=_total(overhead, "overhead_calls"),
         )
         n = len(self.task["test_cases"])
         record["summary"] = summarize(

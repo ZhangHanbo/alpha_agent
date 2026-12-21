@@ -114,14 +114,16 @@ def run_v3(args):
 def run(args):
     path = args.config.expanduser().absolute()
     mapping = read_config(path)
-    if args.command == "eval" and isinstance(mapping, dict) and mapping.get("contract") == "alpha.eval/v1":
+    if (
+        args.command == "eval"
+        and isinstance(mapping, dict)
+        and mapping.get("contract") in {"alpha.eval/v1", "rigo.harness/v3"}
+    ):
         return run_v3(args)
     if getattr(args, "preflight", False):
-        raise ValueError("--preflight requires an alpha.eval/v1 experiment")
+        raise ValueError("--preflight requires alpha.eval/v1 or local CAP V3")
     if args.output is None and not getattr(args, "dry_run", False):
         raise ValueError("--output is required unless --dry-run is specified")
-    if args.command == "eval" and isinstance(mapping, dict) and mapping.get("contract") == "rigo.harness/v3":
-        return run_v3(args)
     if args.command == "eval" and isinstance(mapping, dict) and {"rigo_config", "method"} <= mapping.keys():
         if args.plugin or args.profile or args.task_plugin:
             raise ValueError("Select plugins using a simulator preset")

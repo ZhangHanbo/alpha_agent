@@ -1,7 +1,6 @@
 """Method defaults and algorithm bridges. No scheduler or simulator imports."""
 
 from functools import partial
-from importlib.util import find_spec
 
 from alpha_agent_sdk.contracts.v3 import HarnessSpecV3
 
@@ -97,7 +96,8 @@ def builtin_factories():
         budget=6,
         schema=_object(max_attempts=_count(12)),
         defaults={"max_attempts": 3},
-        experience_format="aspire",
+        experience_format="aspire-markdown",
+        layout_protocol="aspire",
         environments=("libero-pro", "alphagym"),
     )
     register(
@@ -117,9 +117,11 @@ def builtin_factories():
         schema=_object(max_turns=_count(256)),
         defaults={"max_turns": 32},
     )
-    register("sym-ex", "Sym-Ex · Frozen", experience_format="sym-ex", environments=("libero-pro",))
-    if find_spec("cap_harness") and find_spec("cap_harness.hosted.v3"):
-        from cap_harness.hosted.v3 import native_factories
-
-        result.update(native_factories())
+    register(
+        "sym-ex",
+        "Sym-Ex · Frozen",
+        experience_format="sym-ex-v3",
+        layout_protocol="sym-ex",
+        environments=("libero-pro",),
+    )
     return result

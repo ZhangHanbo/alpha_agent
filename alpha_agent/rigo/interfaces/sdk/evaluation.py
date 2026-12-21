@@ -164,6 +164,14 @@ def preflight(source, components, *, probe=False):
     from .portable import resolve
 
     raw, path = _load(source)
+    if isinstance(raw, dict) and raw.get("contract") == HARNESS_V3:
+        from ...app.config import local_settings
+        from ...backends import cap
+
+        machine, _ = local_settings(components._local)
+        if cap.route(raw, machine) != "cap":
+            raise ValueError("V3 preflight is available for backend=cap only")
+        return cap.resolve(raw, local=components._local, registry=components, check=True, probe=probe).readiness()
     return resolve(raw, path, components, check=True, probe=probe).readiness()
 
 
@@ -175,7 +183,7 @@ def plan(source, *, local, registry, components=None):
         from .portable import resolve
 
         return resolve(raw, path, components).plan
-    return schedule(raw, path, local, registry)[0]
+    return schedule(raw, path, local, registry, components=components)[0]
 
 
 def run(source, *, local, components, registry, output, prepare, role="task_debugging", prepared=None, **overrides):
@@ -190,13 +198,13 @@ def run(source, *, local, components, registry, output, prepare, role="task_debu
         run = resolve(raw, path, components, check=True, host_run_id=host_run_id)
         if expected is not None and run.plan["config_digest"] != expected:
             raise ValueError("Experiment changed since preflight")
-        return run.execute(output, **overrides)
+        return run.execute(output, reserve=host_run_id is not None, **overrides)
     if isinstance(raw, dict) and raw.get("contract") == HARNESS_V3:
         from .trial_evaluation import evaluate
 
-        if prepare or prepared is not None or overrides:
+        if prepare or prepared is not None or overrides.keys() - {"emit", "cancelled", "expected_config_digest"}:
             raise ValueError("Set V3 task bindings, seeds and trial limits in the experiment config")
-        return evaluate(raw, path, local, registry, components, output)
+        return evaluate(raw, path, local, registry, components, output, **overrides)
     config, path = _inputs(raw, path, overrides)
     if prepare and role not in ("task_debugging", "development"):
         raise ValueError("Preparation role must be task_debugging or development")

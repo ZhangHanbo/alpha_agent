@@ -47,6 +47,8 @@ class EvaluationClient:
 
     def preflight(self, config: Config, *, probe: bool = False) -> Record:
         """Validate local dependencies. Only probe=True may contact a model endpoint."""
+        if isinstance(config, ExperimentConfigV3):
+            config = config.to_dict()
         return Record.from_dict(_binding("evaluation").preflight(config, self._components, probe=probe))
 
     def prepare(
@@ -105,9 +107,9 @@ class EvaluationClient:
         """Recompute report metrics and verify the local evidence inventory."""
         return Record.from_dict(_binding("evaluation").verify(directory))
 
-    def compare(self, left: str | Path, right: str | Path) -> Record:
-        """Verify and compare two portable experiment directories."""
-        return Record.from_dict(_binding("evaluation").compare(left, right))
+    def compare(self, left: str | Path, right: str | Path, *, variables: Iterable[str] = ()) -> Record:
+        """Pair verified runs. Declare intentional changes such as variables=["model"]."""
+        return Record.from_dict(_binding("evaluation").compare(left, right, variables=variables))
 
     def billing(self, reports: Iterable[ExperimentReport]) -> Record:
         """Reconcile reused preparations and duplicate reports by source and episode ID."""

@@ -1,6 +1,6 @@
 """Portable simulation contract. Only the host can initialize and score a trial."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
@@ -30,7 +30,7 @@ class HarnessSpecV3:
     default_settings: dict = field(default_factory=dict)
     default_debug_trials: int = 0
     supports_continual_learning: bool = False
-    experience_format: str = "cap"
+    experience_format: str = "cap-artifacts"
     requires_artifact: bool = False
     requires_images: bool = False
     supports_recovery: bool = False
@@ -41,6 +41,13 @@ class HarnessSpecV3:
     requires_tool_calls: bool = False
     requires_program: bool = False
     supports_step: bool = False
+    # Layout constraints are independent of the format used to read experience.
+    layout_protocol: str | None = None
+
+    def require_tools(self, names: Iterable[str]) -> None:
+        """Check the final, authorized tool set before opening a simulator."""
+        if missing := set(self.required_tools) - set(names):
+            raise ValueError(f"Missing required tools for {self.name}: {sorted(missing)}")
 
 
 @runtime_checkable
@@ -145,7 +152,7 @@ class ExperimentConfigV3:
     evaluation: dict = field(default_factory=dict)
     limits: dict = field(default_factory=dict)
     id: str | None = None
-    backend: Literal["native", "studio"] | None = None
+    backend: Literal["native", "studio", "cap"] | None = None
     studio_url: str | None = None
     library_digest: str | None = None
     artifact: str | None = None
@@ -226,7 +233,7 @@ class ExperimentConfigV3:
                     "evaluation": evaluation,
                     "limits": limits,
                     "tasks": {"type": "array", "items": task, "minItems": 1},
-                    "backend": {"enum": ["native", "studio"]},
+                    "backend": {"enum": ["native", "studio", "cap"]},
                     "studio_url": text,
                     **{key: name for key in ("id", "model", "tools", "experience", "artifact", "library_digest")},
                 },

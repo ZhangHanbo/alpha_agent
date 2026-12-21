@@ -152,13 +152,18 @@ def _task(task, spec, evaluation, resolve_cases, backend):
     return resolved
 
 
+def validate_request(config):
+    """Validate the public shape before asking optional deployments to resolve inputs."""
+    error = next(_REQUEST.iter_errors(config), None)
+    if error:
+        raise ValueError(f"Invalid V3 experiment at {error.json_path}: {error.message}")
+
+
 def plan_experiment(config: dict, *, factories, resolve_cases=None) -> dict:
     """Resolve defaults and validate the full schedule before any simulation is started."""
     config = deepcopy(_object(config, "experiment"))
     config.setdefault("contract", HARNESS_V3)
-    error = next(_REQUEST.iter_errors(config), None)
-    if error:
-        raise ValueError(f"Invalid V3 experiment at {error.json_path}: {error.message}")
+    validate_request(config)
     backend = config.get("backend", "native")
     identity = config.get("id", uuid4().hex)
     spec, method = resolve_method(config.get("harness"), factories)

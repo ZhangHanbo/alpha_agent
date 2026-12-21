@@ -37,6 +37,18 @@ V3 的 Overall SR 使用实际发生的调试与测试回合，Test SR 使用实
 
 `online_s`、`controls`、输入输出 token、`cost_usd` 和恢复次数及步数按可用证据汇总。未知费用保留 null。恢复质量应结合原生恢复记录里的原因、目标、验证结果、额外时间与控制成本分析。动作调用成功本身不能证明恢复。跨任务或同一任务的相关重复样本不能把 Wilson 区间解释成跨任务泛化保证。
 
+## 研究模式在线成本
+
+| 字段 | 口径 |
+|---|---|
+| `trial_execution_s`、`trial_execution_usd` | 有记录的调试和测试 Trial 执行小计 |
+| `task_overhead_s`、`task_overhead_usd` | Trial 之外的搜索、编译、分析和经验更新 |
+| `total_online_s`、`total_online_usd` | 执行小计与跨 Trial 开销之和。缺少对应口径的证据时为 null |
+| `experience_update_s` | 经验更新用时，已计入跨 Trial 开销 |
+| `mean_online_s_per_trial` | 总在线秒数除以实际 Trial 数量 |
+
+兼容字段保留原口径。`alpha.eval.report/v1` 的 `summary.online_s` 与 `summary.cost_usd` 是逐次执行小计，V3 的 `summary.online_s` 是平均每次执行的完整在线秒数。比较部署总成本时，请统一使用 `total_online_s` 与 `total_online_usd`。只有一次研究组时可直接查看 `native_summary`，多个预算组请分别查看 `groups`。
+
 ## 离线复核和比较
 
 ```python
@@ -47,10 +59,11 @@ a = "evidence/native/demo_one-demo_left-base"
 b = "evidence/native/demo_one-demo_right-base"
 print(service.verify(a).summary.to_dict())
 print(service.compare(a, b).to_dict())
+print(service.compare(a, b, variables=["model"]).to_dict())
 ```
 
 `verify` 校验摘要、清单中的文件、输入和实际记录，重算计数。完整正式结果另经匹配的 Gym 校验原生清单、逐例顺序、初态、分组和终局汇总。摘要能发现不一致，不能证明作者身份。请在独立可信位置保存原始摘要。
 
-`compare` 列出条件和组件差异。仅对同模式、同后端与环境身份、同初态及控制条件、同预算和学习条件、完整覆盖的案例配对。工具和模型可为有意改变的实验变量。右减左的平均差值以及 gains 和 losses 使用相同 Case。只有两次均有合格原生成绩才允许正式比较。发布正式排名时还需遵循对应 benchmark 的赛道规定。
+`compare` 列出条件和组件差异。仅对同模式、同后端与环境身份、同初态及控制条件、同预算和学习条件、完整覆盖的案例配对。默认不允许任何未声明的组件差异。用 `variables` 明确声明 `harness`、`settings`、`model`、`tools`、`experience` 或 `artifact` 中计划改变的项目。检查 `conditions_changed`、`components_changed`、`undeclared_changes` 和 `missing_evidence`。模型、工具、实际初态、控制契约或初始经验缺少可核验身份，或有效覆盖不完整时，研究成绩无法配对。右减左的平均差值以及 gains 和 losses 使用相同 Case。只有两次均有合格原生成绩才允许正式比较。发布正式排名时还需遵循对应 benchmark 的赛道规定。
 
-发生中断时保留原目录与事件日志，在新目录重新评测并分别核算。旧 V3 的显式请求仍使用原有租约。统一入口不会自动重发执行状态未知的动作，也不会把两个部分运行拼接成正式成绩。
+发生中断时保留原目录与事件日志，在新目录重新评测并分别核算。本地 CAP 的显式请求 ID 和组合入口 UUID `host_run_id` 保存在 `cap.state/.requests`，默认目录为 `~/.local/state/cap-harness/.requests`，跨工作目录生效。AlphaGym V3 原生请求使用工作目录下的 `outputs/evaluation/.requests`，其组合入口使用输出目录同级的 `.requests`。相同 ID 和配置只能读取已封存且复核通过的报告，配置漂移或缺少最终报告会拒绝再次派发。统一入口不会自动重发执行状态未知的动作，也不会把两个部分运行拼接成正式成绩。

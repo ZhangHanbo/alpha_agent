@@ -10,7 +10,9 @@ from inspect import getsourcefile, signature
 from uuid import UUID, uuid4
 
 from alpha_agent_sdk import ExperimentConfigV3, HARNESS_V3, ModelCompletion, ModelReadiness
+from ...app.config import local_settings
 from ...app.readiness import check_worker
+from ...backends import cap
 from ...core.digest import fingerprint, file_sha256
 from ...core.jsonio import json_value
 from ...evaluation.selection import SelectedTools, describe, primitives
@@ -126,7 +128,8 @@ class BoundModel:
         return result
 
 
-def _model_factory(registry, agent, spec, probe):
+def model_factory(registry, agent, spec, probe=False):
+    """Bind only registered model profiles. Validate capabilities before dispatch."""
     profile = agent["model"]
     if profile is None:
         if spec.requires_model and not (spec.requires_artifact and agent.get("artifact")):
@@ -144,10 +147,11 @@ def _model_factory(registry, agent, spec, probe):
     return lambda: BoundModel(registry.model(profile), deepcopy(identity), agent["toolset"])
 
 
-def components(rigo, config, *, request=None, probe=False, native_tools=(), check=False):
+def components(rigo, config, *, request=None, probe=False, native_tools=(), check=False, methods=None):
     request = request or parse(config)
     registry = getattr(rigo, "registry", rigo)
-    methods = trials.installed(registry._local, registry.methods)
+    if methods is None:
+        methods = trials.installed(registry._local, registry.methods)
     agent, env = config["agent"], config["environment"]
     spec, _ = resolve_method(request["harness"], methods)
     names = agent["toolset"]
@@ -155,8 +159,7 @@ def components(rigo, config, *, request=None, probe=False, native_tools=(), chec
     known = set(registry.tool_names()) | set(native_tools)
     if unknown := set(names) - known:
         raise ValueError(f"Unknown tools {sorted(unknown)}. Available: {sorted(known)}")
-    if missing := set(spec.required_tools) - set(names):
-        raise ValueError(f"Missing required tools for {spec.name}: {sorted(missing)}")
+    spec.require_tools(names)
     mode = config["evaluation"]["mode"]
     for name, tool in plugins.items():
         schema = describe(tool)
@@ -169,7 +172,7 @@ def components(rigo, config, *, request=None, probe=False, native_tools=(), chec
         raise ValueError(f"{spec.name} needs a step_policy for benchmark mode")
     if validate := getattr(factory(), "validate_selection", None):
         validate(agent["model"], [describe(plugins[n]) if n in plugins else {"name": n} for n in names])
-    return factory, _model_factory(registry, agent, spec, probe), plugins
+    return factory, model_factory(registry, agent, spec, probe), plugins
 
 
 def _origin(instance):
@@ -273,16 +276,23 @@ class Resolved:
     plan: dict
     identities: dict
     run: Callable | None
+    # A deployment may reserve request IDs independently of caller and output paths.
+    request_state: Path | None = None
 
     def readiness(self):
         return {"ready": True, "plan": self.plan, "components": self.identities}
 
-    def execute(self, output, *, emit=None, cancelled=None):
+    def execute(self, output, *, emit=None, cancelled=None, reserve=False):
         from ...evaluation.evidence import Recorder
 
         if not self.run:
             raise ValueError("Run preflight before dispatch")
-        root = _output(output or Path("outputs/evaluation") / self.plan["id"])
+        root = Path(output or Path("outputs/evaluation") / self.plan["id"]).expanduser().absolute()
+        if reserve:
+            previous = trials.reserve_request(self.plan, root, state=self.request_state or root.parent)
+            if previous is not None:
+                return previous
+        root = _output(root)
         recorder = Recorder(root, self.config, self.plan, self.identities, emit)
         try:
             report = self.run(root, recorder.event, cancelled)
@@ -360,6 +370,12 @@ def resolve(config, path, registry, *, check=False, probe=False, host_run_id=Non
         if not isinstance(host_run_id, str) or host_run_id not in (UUID(host_run_id).hex, str(UUID(host_run_id))):
             raise ValueError("Host run ID must be a UUID")
         request["id"] = host_run_id
+    if config["evaluation"]["mode"] == "research":
+        machine, _ = local_settings(registry._local)
+        if cap.route(request, machine, portable=True) == "cap":
+            return cap.resolve(
+                request, registry=registry, local=registry._local, config=config, check=check, probe=probe
+            )
     method, model, plugins = components(registry, config, request=request, check=check, probe=probe)
     if config["evaluation"]["mode"] == "benchmark":
         return _formal(config, request, method, model, plugins, check)
@@ -373,9 +389,9 @@ def resolve(config, path, registry, *, check=False, probe=False, host_run_id=Non
         explicit=partial(_explicit, names, plugins),
         methods={request["harness"]["name"]: method},
     )
-    if not isinstance(context, tuple):
-        raise ValueError("Use the Studio API for a Studio simulation worker")
-    ((environment, _, _),) = context[0].values()
+    if not isinstance(context, trials.NativeBindings):
+        raise ValueError("Expected a native simulation worker")
+    environment = context.single_environment()
     sim = environment["simulator"]
     if check:
         check_worker(environment)

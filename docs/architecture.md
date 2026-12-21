@@ -13,7 +13,7 @@ flowchart TD
   T --> S[执行许可、幂等和预算]
   S --> W[受控动作或只读回执]
   W --> G[AlphaGym 环境]
-  W --> C[Studio 仿真 Worker]
+  W --> C[CAP 仿真 Worker]
   W --> L[可选 HIVE 推理服务]
   R --> B[Benchmark 逐步策略]
   B --> E[AlphaGym 原生评测器]
@@ -27,7 +27,7 @@ flowchart TD
 - [Harness](plugins/harness.md) 持有算法和回合内状态。它通过公开端口读取观测、请求动作或提交受控程序。调试、冻结和独立初始化由宿主调度。
 - [Model](plugins/model.md) 持有推理能力、模型身份和结构化输出协议。调用审计在宿主进行。
 - [Tool](plugins/tool.md) 实现一个公开能力。工具列表只包含名称，列表顺序与提供给 Harness 的顺序一致。HIVE 是可选的学习型动作工具。
-- AlphaGym 维护 Case、执行、成功条件和正式评测的案例范围。Studio 的本地仿真保留后端标识。同名任务只有协议、初态和环境身份一致时才可配对。
+- AlphaGym 维护 Case、执行、成功条件和正式评测的案例范围。CAP 维护 LIBERO-Pro 与固定底座 RoboCasa 的布局、仿真进程和原生判分。Studio 提供可选的交互、进程租约和证据查看。同名任务只有协议、初态和环境身份一致时才可配对。
 
 ## 所有权和信任边界
 
@@ -38,3 +38,16 @@ flowchart TD
 ## 两条执行路径
 
 [研究实验](evaluation/research.md) 通过 V3 调度单个任务及多个回合。正式模式将逐步可调用策略交给 [Gym 原生评测器](evaluation/benchmark.md)。两条路径都产生 [统一证据和统计](evaluation/metrics.md)。参见 [五套协议](evaluation/protocols.md)、[迁移指南](migration.md) 和 [重构记录](refactoring-report.md)。
+
+## 本地运行与分工
+
+| 模块 | 谁负责 |
+|---|---|
+| [SDK V3](../sdk/alpha_agent_sdk/contracts/v3.py) | Harness、TaskPort、TrialPort、方法能力和输入 Schema |
+| [组件与计划](../alpha_agent/rigo/interfaces/sdk/portable.py) | 绑定有权限的方法、模型和工具，记录身份与配置摘要 |
+| [CAP 路由](../alpha_agent/rigo/backends/cap.py) | 按请求与本机配置选择部署，显式调用本地 CAP 包或保留 Studio 通道 |
+| `cap_harness.integration.rigo.local` | 选择匹配的模拟器、布局和经验，返回计划、绑定与执行入口 |
+| [V3 引擎](../alpha_agent/rigo/evaluation/v3/engine.py) | 统一分配调试与独立测试机会，记录逐次判分，隔离实验分支 |
+| [证据](../alpha_agent/rigo/evaluation/evidence.py) | 导出、复核文件清单及原生统计，核对实验差异 |
+
+本地脚本直接使用 [Rigo SDK 或 CLI](rigo-harness-v3.md#local-cap-simulation)。`alpha.eval/v1` 的研究配置通过 `evaluation_backends` 选择本机部署，原生 V3 请求也可以明确指定 `backend=cap`。安装 CAP 包本身不会启用其方法。实验进程必须显式授权方法入口，手动调试和浏览历史可以独立使用 Studio。

@@ -20,6 +20,24 @@ def success(row):
     return row.get("task_success") is True and row.get("status") == "completed" and row.get("autonomous") is True
 
 
+def accounting(rows, *, overhead_s, overhead_usd, known):
+    """Task-level overhead already includes experience updates. Never charge them twice."""
+    count = len(rows)
+    trial_s = _total(rows, "online_s")
+    trial_usd = _total(rows, "cost_usd")
+    total_s = _total([*rows, {"online_s": overhead_s}], "online_s") if known else None
+    total_usd = _total([*rows, {"cost_usd": overhead_usd}], "cost_usd") if known else None
+    return {
+        "trial_execution_s": trial_s if known else None,
+        "trial_execution_usd": trial_usd if known else None,
+        "task_overhead_s": overhead_s if known else None,
+        "task_overhead_usd": overhead_usd if known else None,
+        "total_online_s": total_s,
+        "total_online_usd": total_usd,
+        "mean_online_s_per_trial": _ratio(total_s, count),
+    }
+
+
 def summarize(
     rows,
     expected,
@@ -37,8 +55,8 @@ def summarize(
     test_known = all(type(t.get("task_success")) is bool for t in tests)
     test_successes = sum(success(t) for t in tests)
     successes = sum(success(t) for t in rows)
-    seconds = _total([*rows, {"online_s": overhead_s}], "online_s") if known else None
-    costs = _total([*rows, {"cost_usd": overhead_usd}], "cost_usd") if known else None
+    billing = accounting(rows, overhead_s=overhead_s, overhead_usd=overhead_usd, known=known)
+    seconds, costs = billing["total_online_s"], billing["total_online_usd"]
     visible = sum(t.get("evidence_complete") is True for t in rows)
     severity = sum(
         t.get("severity") in {"critical", "recoverable"} or t.get("quality") == "clean_success" for t in rows
@@ -62,12 +80,11 @@ def summarize(
         "quality_rankable": rankable and visible == n,
         "rankable": rankable,
         "controls": _ratio(_total(rows, "controls"), n),
-        "online_s": _ratio(seconds, n),
-        "total_online_s": seconds,
+        **billing,
+        "online_s": billing["mean_online_s_per_trial"],
         "p95_online_s": _p95([r["online_s"] for r in rows]) if seconds is not None else None,
         "cost_per_success_s": _ratio(seconds, successes) if scored == n else None,
         "cost_per_test_success_s": _ratio(seconds, test_successes) if test_known else None,
-        "total_online_usd": costs,
         "cost_per_success_usd": _ratio(costs, successes) if scored == n else None,
         "cost_per_test_success_usd": _ratio(costs, test_successes) if test_known else None,
         "critical_failure_rate": _ratio(sum(t.get("severity") == "critical" for t in rows), n) if severity else None,
@@ -116,6 +133,10 @@ def group_summary(tasks, *, complete):
         "successes",
         "test_successes",
         "planned_test_trials",
+        "trial_execution_s",
+        "trial_execution_usd",
+        "task_overhead_s",
+        "task_overhead_usd",
         "total_online_s",
         "total_online_usd",
         "recovery_attempts",
@@ -145,6 +166,9 @@ def group_summary(tasks, *, complete):
     return result
 
 
+PAIR_FIELDS = ("reset_digest", "model_digest", "tool_digest", "control_contract", "initial_experience_digest")
+
+
 def pairs(tasks, budgets):
     if len(budgets) < 2:
         return []
@@ -154,7 +178,7 @@ def pairs(tasks, budgets):
         tests = [t for t in task["trials"] if t["role"] == "test"]
         by_task.setdefault(task["base_id"], {})[task["budget"]] = tests
     result = []
-    keys = ("reset_digest", "model_digest", "tool_digest", "control_contract", "initial_experience_digest")
+    keys = PAIR_FIELDS
     for task_id, groups in by_task.items():
         for i in range(max(len(rows) for rows in groups.values())):
             rows = [group[i] for group in groups.values() if i < len(group)]
@@ -179,9 +203,8 @@ def pairs(tasks, budgets):
     return result
 
 
-def history_for(binding, budget):
-    """Deduplicate same-source evidence and charge its attempts before scheduling new search."""
-    source = binding.get("history", None if binding.get("artifact") else [])
+def unique_history(source):
+    """One charge per source trial, even when several budget arms import it."""
     records = {}
     for trial in source or ():
         key = trial["id"]
@@ -190,11 +213,32 @@ def history_for(binding, budget):
         if key in records and trial != records[key]:
             raise ValueError("Conflicting historical records for one trial")
         records[key] = trial
-    history = [{**deepcopy(t), "historical": True} for t in records.values()]
+    return list(records.values())
+
+
+def history_for(binding, budget):
+    """Deduplicate same-source evidence and charge its attempts before scheduling new search."""
+    source = binding.get("history", None if binding.get("artifact") else [])
+    records = unique_history(source)
+    history = [{**deepcopy(t), "historical": True} for t in records]
     required = ("task_success", "status", "autonomous", "online_s", "reset_digest")
     if source is None or any(any(t.get(key) is None for key in required) for t in history):
         return history, "unknown"
     return history, "over_budget" if len(history) > budget else "known"
+
+
+def historical_overhead(history):
+    # Saved candidates record the entire preparation on their final debug Trial.
+    # A pre-accounting import may lack the receipt entirely.
+    receipts = [t for t in history if "debug_overhead_s" in t]
+    return {
+        field: _total(receipts, name) if receipts or not history else None
+        for field, name in (
+            ("task_overhead_s", "debug_overhead_s"),
+            ("task_overhead_usd", "debug_overhead_usd"),
+            ("overhead_calls", "debug_overhead_model_calls"),
+        )
+    }
 
 
 def learning_point(run, initial, final):
@@ -247,6 +291,42 @@ def curve(tasks, groups, matches):
             }
         )
     return result
+
+
+def _group(tasks, budget, expected):
+    selected = [task for task in tasks if task["budget"] == budget]
+    done = len(selected) == expected and all(task["status"] == "completed" for task in selected)
+    return {
+        "budget": budget,
+        "task_ids": [row["id"] for row in selected],
+        "summary": group_summary(selected, complete=done),
+        "complete": done,
+        "learning": [
+            {
+                **task["learning"],
+                "debug_trials": task["summary"]["debug_trials"],
+                "test_sr": task["summary"]["test_sr"],
+                "online_s": task["summary"]["total_online_s"],
+                "direct_sr": task["summary"]["test_sr"] if task["summary"]["debug_trials"] == 0 else None,
+            }
+            for task in selected
+            if "learning" in task
+        ],
+    }
+
+
+def aggregate(plan, tasks):
+    """Project a sealed trial ledger into the same budget tables during execution and verification."""
+    options = plan["evaluation"]
+    budgets = options.get("budgets") or [options["max_debug_trials"]]
+    groups = [_group(tasks, budget, len(plan["tasks"])) for budget in budgets]
+    matched = pairs(tasks, budgets)
+    return {
+        "groups": groups,
+        "summary": groups[0]["summary"] if len(groups) == 1 else {},
+        "pairs": matched,
+        "curve": curve(tasks, groups, matched),
+    }
 
 
 def _transfer_totals(rows):

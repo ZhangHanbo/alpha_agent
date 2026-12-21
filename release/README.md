@@ -17,6 +17,10 @@ For internal development use `--development` in place of `--host-commit` to incl
 
 The runner builds both Python wheels and native dependencies in temporary directories. No model, policy server or device is required. The verification phase runs with a clean home directory, outside the checkout, without inherited Python paths and with pip indexes disabled. It checks inventory, component versions and installed payloads before running the v1 smoke episode and a v2 preparation, paired evaluation and offline replay of both scoring trials. Use `--checksums-only` for a non-executing integrity check. Each wheelhouse includes one compatible version per dependency.
 
+## Compatibility
+
+The lock in `components.toml` pins AlphaGym 0.6.0 and CAP commit `e4d98e7`. Its legacy smoke checks cover V1 and V2. The local CAP V3 route requires a CAP checkout exposing `cap_harness.integration.rigo.local.resolve` and a compatible V3 host and SDK. For this route, follow [the source integration example](../docs/rigo-harness-v3.md#local-cap-simulation). Updating a production lock requires reviewed, reproducible sibling SHAs and a new validation run.
+
 ## Updating dependency locks
 
 Regenerate both locks intentionally and review version and hash changes. The lock contains the hashes of upstream artifacts. Local native builds have their own digests in the final manifest. Revalidate all four targets when a pin changes.

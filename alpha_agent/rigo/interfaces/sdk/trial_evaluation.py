@@ -1,13 +1,15 @@
-"""Bind the shared Task scheduler to installed AlphaGym adapters or local Studio."""
+"""Bind the shared Task scheduler to AlphaGym, standalone CAP or Studio."""
 
 from dataclasses import replace
 from pathlib import Path
+from typing import NamedTuple
 from uuid import uuid4
 
 from alpha_agent_sdk import ExperimentConfig, HARNESS_V3, StudioClient
 from alpha_agent_sdk.client import StudioError
 
 from ...app.config import local_settings
+from ...backends import cap
 from ...core.digest import fingerprint
 from ...core.jsonio import compact_json, json_value, read_json, write_new_json
 from ...eval import catalog
@@ -119,17 +121,27 @@ def _pin_experience(request, plan):
             request.setdefault(key, plan[key])
 
 
-def schedule(raw, path, local, registry, *, submitting=False, explicit=None, methods=None):
+class NativeBindings(NamedTuple):
+    """Resolved AlphaGym methods and environments. No simulator is opened by planning."""
+
+    tasks: dict
+    factory: object
+    experience: dict
+
+    def single_environment(self):
+        ((environment, _, _),) = self.tasks.values()
+        return environment
+
+
+def schedule(raw, path, local, registry, *, components=None, submitting=False, explicit=None, methods=None):
     if not isinstance(raw, dict) or raw.get("contract") != HARNESS_V3:
         raise ValueError(f"Expected a {HARNESS_V3} experiment")
     machine, location = local_settings(local)
-    tasks = raw.get("tasks")
-    studio = (
-        isinstance(tasks, list)
-        and tasks
-        and all(isinstance(t, dict) and t.get("environment") in ("libero-pro", "robocasa") for t in tasks)
-    )
-    if raw.get("backend", "studio" if studio else "native") == "studio":
+    backend = cap.route(raw, machine)
+    if backend == "cap":
+        bound = cap.resolve(raw, local=local, registry=components, check=submitting)
+        return bound.plan, bound
+    if backend == "studio":
         url = raw.pop("studio_url", None) or machine.get("studio_url", "http://127.0.0.1:8766")
         client = StudioClient(url, version="v3")
         if submitting and raw.get("id") and not raw.get("library_digest"):
@@ -143,8 +155,6 @@ def schedule(raw, path, local, registry, *, submitting=False, explicit=None, met
                 _pin_experience(raw, prior["config"])
         raw.setdefault("id", uuid4().hex)
         return client.plan(raw), client
-    if "studio_url" in raw:
-        raise ValueError("studio_url requires backend=studio")
     methods = methods or installed(local, registry)
     cache = {}
     entries, digest = _snapshot(raw, machine)
@@ -187,7 +197,7 @@ def schedule(raw, path, local, registry, *, submitting=False, explicit=None, met
 
     plan = plan_experiment(raw, factories=methods, resolve_cases=resolve)
     method = methods[plan["harness"]["name"]]
-    return plan, (cache, method, entries)
+    return plan, NativeBindings(cache, method, entries)
 
 
 def _native(plan, context, root, components, local, emit, *, model_factory=None, selected=None, cancelled=None):
@@ -207,6 +217,8 @@ def _native(plan, context, root, components, local, emit, *, model_factory=None,
     def bindings(task):
         config, artifact, history = cache[(task["environment"], task["task"])]
         tools = selected[0] if selected else native.native_tools(config)
+        if spec.required_tools and not selected:
+            spec.require_tools(tool["name"] for tool in tools.specs)
 
         def save_artifact(artifact, evidence):
             body = {
@@ -243,11 +255,13 @@ def _native(plan, context, root, components, local, emit, *, model_factory=None,
     return run_experiment(plan, bindings=bindings, emit=emit, cancelled=cancelled)
 
 
-def _receipt(plan, root):
-    """An explicit native request ID survives host restarts in the evaluation workspace."""
-    receipts = Path("outputs/evaluation/.requests")
-    receipts.mkdir(parents=True, exist_ok=True)
+def reserve_request(plan, root, *, state):
+    """Reserve an explicit request before dispatch or verify its completed result."""
+    receipts = state / ".requests"
+    receipts.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = receipts / (fingerprint(plan["id"]) + ".json")
+    if root.exists() and not path.exists():
+        raise FileExistsError(root)
     try:
         write_new_json(path, {"id": plan["id"], "config_digest": plan["config_digest"], "root": str(root)})
         return None
@@ -260,45 +274,66 @@ def _receipt(plan, root):
         raise RuntimeError("This request is active or interrupted. Its reserved trials cannot be replayed")
     data = read_json(report)
     digest = fingerprint({k: v for k, v in data.items() if k not in {"output", "digest"}})
-    if data["id"] != plan["id"] or data.get("digest") != digest:
+    if data["id"] != plan["id"] or data.get("config_digest") != plan["config_digest"] or data.get("digest") != digest:
         raise ValueError("Persisted experiment identity or digest mismatch")
+    if "files" in data:
+        from ...evaluation.evidence import verify
+
+        return verify(report.parent)
     return data
 
 
-def evaluate(raw, path, local, registry, components, output):
-    plan, context = schedule(raw, path, local, registry, submitting=True)
+def evaluate(raw, path, local, registry, components, output, *, emit=None, cancelled=None, expected_config_digest=None):
+    from ...evaluation.evidence import inventory
+
+    plan, context = schedule(raw, path, local, registry, components=components, submitting=True)
+    if expected_config_digest is not None and plan["config_digest"] != expected_config_digest:
+        raise ValueError("Experiment changed since preflight")
+    if cancelled is not None and isinstance(context, StudioClient):
+        raise ValueError("For Studio cancellation use the StudioClient experiment handle")
     root = Path(output if output is not None else Path("outputs/evaluation") / plan["id"]).expanduser().absolute()
     if not isinstance(context, StudioClient) and "id" in raw:
-        previous = _receipt(plan, root)
+        state = Path("outputs/evaluation") if isinstance(context, NativeBindings) else context.request_state
+        if state is None:
+            raise ValueError("CAP deployment must provide a request state directory")
+        previous = reserve_request(plan, root, state=state)
         if previous is not None:
             return previous
     root = _output(root)
     root.mkdir(parents=True, exist_ok=False)
     write_new_json(root / "experiment.json", plan)
     seq = 0
+    (root / "events.jsonl").touch(exist_ok=False)
 
-    def emit(kind, data):
+    def record_event(kind, data):
         nonlocal seq
         seq += 1
         row = {"seq": seq, "type": kind, "data": json_value(data)}
         with (root / "events.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(compact_json(row) + "\n")
+        if emit:
+            emit(kind, row["data"])
 
     try:
         if isinstance(context, StudioClient):
             _pin_experience(raw, plan)
             job = context.evaluate(raw)
             for event in job.events():
-                emit(event["type"], event["data"])
+                record_event(event["type"], event["data"])
             report = job.wait()
+        elif isinstance(context, NativeBindings):
+            report = _native(plan, context, root, components, local, record_event, cancelled=cancelled)
         else:
-            report = _native(plan, context, root, components, local, emit)
+            if context.run is None:
+                raise ValueError("CAP runtime is not ready for dispatch")
+            report = context.run(root, record_event, cancelled)
         if report["id"] != plan["id"]:
             raise ValueError("Experiment identity changed during dispatch")
         data = json_value({**report, "contract": HARNESS_V3, "backend": plan["backend"], "output": str(root)})
+        data["files"] = inventory(root)
         data["digest"] = fingerprint({key: value for key, value in data.items() if key != "output"})
         write_new_json(root / "report.json", data)
         return data
     except BaseException as exc:
-        emit("experiment.failed", {"id": plan["id"], "error_type": type(exc).__name__})
+        record_event("experiment.failed", {"id": plan["id"], "error_type": type(exc).__name__})
         raise
