@@ -1,0 +1,39 @@
+contract: alpha.eval/v1
+agent:
+  harness: rax-live
+  model: null
+  settings:
+    model: gpt-6.3-astra
+    effort: medium
+  toolset:
+  - autolife_fk
+  - autolife_ik
+  - autolife_state
+  - autolife_observe
+  - autolife_pixel
+  - autolife_check
+  - autolife_move
+  - autolife_base
+  - autolife_hold
+  - autolife_stop
+  - autolife_force
+  - autolife_plan_motion
+  - autolife_execute_motion
+  - autolife_stream
+  - autolife_look_at
+  - autolife_gripper
+  - autolife_lidar
+environment:
+  name: autolife
+  task: mobile_push
+  debug_case_ids:
+  - autolife/mobile_push/development/same_room_wainscott_living_room_1_setup_a
+  test_case_ids:
+  - autolife/mobile_push/development/same_room_wainscott_living_room_1_setup_b
+evaluation:
+  mode: research
+  trials: 1
+  max_debug_trials: 5
+  max_calls: 180
+  max_controls: 18000
+  max_wall_s: 2400

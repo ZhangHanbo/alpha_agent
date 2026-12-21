@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 from time import monotonic
 
+from ...app.config import local_settings
 from ...app.harnesses import api_client, api_profile_names, describe
 from ...app.plugins.catalog import PluginCatalog, inspect_wheel
 from ...app.station import observe_station
@@ -13,7 +14,13 @@ from ...runtime.tools.bindings import DEFAULT_PROFILES, receipt_schema
 from ...runtime.tools.definitions import REGISTRY
 
 
-def catalog():
+def deployed_catalog(local):
+    machine, _ = local_settings(local)
+    return catalog(environments=machine.get("evaluation_workers", {}))
+
+
+def catalog(*, environments=()):
+    """The core reference is independent of optional packages installed in the host."""
     return [
         deepcopy(
             {
@@ -31,6 +38,7 @@ def catalog():
             }
         )
         for item in REGISTRY.values()
+        if item.environment is None or item.environment in environments
     ] + [
         {
             "provider": None,

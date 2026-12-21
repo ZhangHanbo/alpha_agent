@@ -30,6 +30,8 @@ class WorkerHost:
         self.operations.update(
             {name: self.binding.optional[name] for name in _OPTIONAL if name in self.binding.optional}
         )
+        if callable(evaluate := self.binding.describe("evaluate_terminal")):
+            self.operations["evaluate_terminal"] = evaluate
         self.operations.update({name: self._metadata(name) for name in _METADATA})
         self.operations.update(
             reset=self.reset,

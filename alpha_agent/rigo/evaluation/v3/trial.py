@@ -55,6 +55,17 @@ class TaskMeter(MeteredModel):
 class ContinuousTrial(Episode):
     """Reuse the single-worker execution machinery without v2 revision or restart admission."""
 
+    @staticmethod
+    def _initial_code(artifact):
+        # Live session state is data. It never authorizes execution through run_policy.
+        if isinstance(artifact, dict) and "session_snapshot" in artifact:
+            snapshot = artifact["session_snapshot"]
+            if len(artifact) != 1 or not isinstance(snapshot, dict) or not snapshot:
+                raise ValueError("Provide only a nonempty session_snapshot object")
+            fingerprint(snapshot)
+            return "", None
+        return Episode._initial_code(artifact)
+
     def __init__(self, config, case, binding, snapshot, emit, cancelled, monitor):
         self.task_monitor = monitor
         super().__init__(

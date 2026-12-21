@@ -284,8 +284,20 @@ class EpisodeSession:
             self.event(EventKind.FAULT_SCHEDULED, result, channel="evaluator")
             return result
 
-    def _native_score(self):
-        score = self._backend.score()
+    def evaluate_terminal(self):
+        """Advance a deferred native judge only after the policy has relinquished control."""
+        with self._lock:
+            if self._error or self._reason == "operator_stop" or not self._score.get("requires_terminal"):
+                return
+            score = self._native_score(terminal=True)
+            controls = score["control_steps"]
+            if type(controls) is not int or not self.controls <= controls <= self._budget.control.maximum:
+                raise RuntimeError("Terminal evaluation exceeded the native control budget")
+            self._budget.control.used = controls
+            self._score = score
+
+    def _native_score(self, *, terminal=False):
+        score = self._backend.evaluate_terminal() if terminal else self._backend.score()
         if not isinstance(score, dict) or any(
             type(score.get(key)) is not bool for key in ("success", "terminated", "truncated")
         ):

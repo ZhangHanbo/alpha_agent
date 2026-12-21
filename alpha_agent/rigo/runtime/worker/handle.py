@@ -209,6 +209,9 @@ class Worker:
     def score(self):
         return self.rpc("score")
 
+    def evaluate_terminal(self):
+        return self.rpc("evaluate_terminal")
+
     def __call__(self, rgb, prompt, **options):
         return self.rpc("segment", rgb, prompt, **options)
 

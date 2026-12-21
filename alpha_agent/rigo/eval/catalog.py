@@ -13,7 +13,18 @@ from .benchmarks import cases_for
 from .faults import fault_cases_for
 
 
-RUNTIME_OPTIONS = frozenset({"endpoint", "timeout", "reset_timeout", "source_root", "config_root", "robosuite_root"})
+RUNTIME_OPTIONS = frozenset(
+    {
+        "endpoint",
+        "instance_endpoints",
+        "endpoint_wait_s",
+        "timeout",
+        "reset_timeout",
+        "source_root",
+        "config_root",
+        "robosuite_root",
+    }
+)
 TEST_SPLITS = ("test_id", "test_composition", "test_paraphrase", "test_semantic", "test_visual")
 EVALUATION_PARTITIONS = ("train", "development", "final", "validation", *TEST_SPLITS, "pretrain", "target")
 COMPOSE_PROTOCOL = "franka_dual_pnp_compose/v1"

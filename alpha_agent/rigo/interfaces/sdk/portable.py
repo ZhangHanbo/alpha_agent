@@ -229,6 +229,8 @@ def identities(harness_factory, model_factory, tools):
 def _explicit(names, plugins, environment, task, machine):
     from ...eval.catalog import RUNTIME_OPTIONS, composition_protocol, research_cases
 
+    from ...runtime.tools.definitions import AUTOLIFE_TOOLS
+
     capabilities = primitives(names, plugins)
     env = environment["simulator"]
     worker = dict(machine.get("evaluation_workers", {}).get(task["environment"], {}))
@@ -242,6 +244,10 @@ def _explicit(names, plugins, environment, task, machine):
         raise ValueError("Local deployment cannot override task or environment")
     environment["explicit_toolset"] = names
     profile = {"profile": "motion", "sets": [], "include": capabilities}
+    if any(tool.name in capabilities for tool in AUTOLIFE_TOOLS):
+        if env["env_id"] != "autolife" or env["env_task"] != "mobile_push" or "native_step" in capabilities:
+            raise ValueError("AutoLife tools require mobile_push without a raw action bypass")
+        env["autolife_tools"] = True
     if "vla_act" in capabilities:
         if env["env_id"] != "libero_classic" or "hive_pi" not in env:
             raise ValueError("Configure evaluation_workers.libero_classic.hive_pi with pinned metadata")
@@ -385,9 +391,9 @@ def resolve(config, path, registry, *, check=False, probe=False, host_run_id=Non
         selected = SelectedTools(names, base, plugins, factory=registry.tool)
         ids = identities(method, model, selected)
     else:
-        from .registry import catalog
+        from .registry import deployed_catalog
 
-        builtins = {s["name"]: s for s in catalog()}
+        builtins = {s["name"]: s for s in deployed_catalog(registry._local)}
         schemas = [describe(plugins[name]) if name in plugins else builtins[name] for name in names]
         ids = {
             "framework": _framework(),

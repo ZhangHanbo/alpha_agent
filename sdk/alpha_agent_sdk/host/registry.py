@@ -61,7 +61,9 @@ class ComponentRegistry:
         host = _binding("registry")
         models = trusted("rigo.model.v1", "RIGO_TRUSTED_MODELS_V1", host.models(self._local))
         tools = trusted(
-            "rigo.tool.v1", "RIGO_TRUSTED_TOOLS_V1", {s["name"] for s in host.catalog()} | host.builtin_tools.keys()
+            "rigo.tool.v1",
+            "RIGO_TRUSTED_TOOLS_V1",
+            {s["name"] for s in host.deployed_catalog(self._local)} | host.builtin_tools.keys(),
         )
         self._tool_factories.update(host.builtin_tools)
         self._model_factories.update(models)
@@ -71,7 +73,9 @@ class ComponentRegistry:
     def register_tool(self, name: str, factory) -> None:
         """Register a zero-argument factory for a trusted, trial-local tool."""
         self._discover()
-        if name in self._tool_factories or name in {s["name"] for s in _binding("registry").catalog()}:
+        if name in self._tool_factories or name in {
+            s["name"] for s in _binding("registry").deployed_catalog(self._local)
+        }:
             raise ContractError(f"Duplicate tool: {name}")
         tool_spec(name, factory())
         self._tool_factories[name] = factory
@@ -126,12 +130,16 @@ class ComponentRegistry:
     def tool_names(self) -> list[str]:
         """List names without constructing any third-party tool."""
         self._discover()
-        return list(dict.fromkeys([*(s["name"] for s in _binding("registry").catalog()), *self._tool_factories]))
+        return list(
+            dict.fromkeys(
+                [*(s["name"] for s in _binding("registry").deployed_catalog(self._local)), *self._tool_factories]
+            )
+        )
 
     def tools(self) -> list[ToolSpec]:
         """Return all registered schemas. An episode may offer a smaller set."""
         self._discover()
-        return [ToolSpec.from_dict(item) for item in _binding("registry").catalog()] + [
+        return [ToolSpec.from_dict(item) for item in _binding("registry").deployed_catalog(self._local)] + [
             tool_spec(name, factory())
             for name, factory in self._tool_factories.items()
             if name not in _binding("registry").builtin_tools

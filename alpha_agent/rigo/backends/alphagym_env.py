@@ -14,6 +14,7 @@ from ..contracts.backend import BackendFeatures
 from ..core.installed import verify_installed_alphagym
 from ..core.provenance import git_state, source_identity
 from ..eval.catalog import COMPOSE_PROTOCOL, canonical_env
+from .autolife import AutoLifeEpisode, endpoint_options, wait_for_endpoint
 from .alphagym_mobile import MOBILE_ARMS, MOBILE_TOOLS, MobileEpisode
 from .common import finite_vector, format_result
 from .household import TickControl
@@ -80,8 +81,8 @@ def _options(env_id, preset, configured, case):
             options["split"] = split
         if "instance" in case:
             options["instance"] = case["instance"]
-    elif env_id == "autolife" and case.get("instance") is not None:
-        options["instance_id"] = case["instance"]
+    elif env_id == "autolife":
+        options = endpoint_options(options, case.get("instance"))
     elif env_id in {"libero_pro", "libero_classic"} and options.get("init_mode", "saved") == "saved":
         instance = case.get("instance", case.get("initial_state_index"))
         if instance is not None:
@@ -122,6 +123,8 @@ class AlphaGymEnvBackend:
         task_planner=None,
         cartesian_step_m=None,
         mobile_household=False,
+        autolife_tools=False,
+        control_limit=None,
         resolve_case=None,
     ):
         self._resolve_case = resolve_case
@@ -142,6 +145,13 @@ class AlphaGymEnvBackend:
         self.capabilities = capabilities_for(
             env_id, preset, options, mobile=bool(self._mobile_arms), planner=task_planner is not None
         )
+        self._autolife_tools = autolife_tools
+        self._control_limit = control_limit
+        self._autolife = None
+        if autolife_tools:
+            if (env_id, preset) != ("autolife", "mobile_push"):
+                raise ValueError("AutoLife tools require the native mobile_push environment")
+            self.capabilities = AutoLifeEpisode.capabilities()
         self._task_planner = task_planner
         if task_planner is not None:
             if not self._franka or preset != "block_transfer":
@@ -219,6 +229,17 @@ class AlphaGymEnvBackend:
             raise ValueError("Training requires a native training program")
         return resolved
 
+    def _open_environment(self, case, task, options):
+        if self._resolve_case and case.get("seed") is not None:
+            if options.get("seed", case["seed"]) != case["seed"]:
+                raise ValueError("Configured seed differs from the selected case")
+            options["seed"] = case["seed"]
+        if self._env_id == "autolife":
+            wait_for_endpoint(options.get("endpoint"), self._options.get("endpoint_wait_s", 0))
+        if self._autolife_tools:
+            options["cameras"] = ()
+        return self._factory(self._env_id, task=task, **options)
+
     def reset(self, case):
         self.close()
         if self._task_planner is not None and case.get("partition", case.get("split")) != "train":
@@ -239,11 +260,7 @@ class AlphaGymEnvBackend:
             task = resolved.task_id
             self._env = self._factory(resolved)
         else:
-            if self._resolve_case and case.get("seed") is not None:
-                if options.get("seed", case["seed"]) != case["seed"]:
-                    raise ValueError("Configured seed differs from the selected case")
-                options["seed"] = case["seed"]
-            self._env = self._factory(self._env_id, task=task, **options)
+            self._env = self._open_environment(case, task, options)
         try:
             if self._franka and (self._env.action_spec.contract, self._env.action_spec.shape) != (
                 _FRANKA_CARTESIAN,
@@ -276,6 +293,11 @@ class AlphaGymEnvBackend:
             self._finished = (False, False)
             self._stopped = False
             self._instruction = case.get("instruction", "")
+            if self._autolife_tools:
+                if self._info.get("instance_id") != options.get("instance_id"):
+                    raise ValueError("RemoteSim returned a different instance_id")
+                self._autolife = AutoLifeEpisode(self, self._control_limit)
+                self._autolife.record()
             if self._mobile_arms:
                 self._mobile = MobileEpisode(
                     self._env,
@@ -310,7 +332,10 @@ class AlphaGymEnvBackend:
             "task": task,
             "seed": self._info.get("seed", case.get("seed")),
             "split": self._info.get("split"),
-            "instance": self._info.get("native_instance", self._info.get("instance", self._info.get("replica_index"))),
+            "instance": self._info.get(
+                "native_instance",
+                self._info.get("instance", self._info.get("instance_id", self._info.get("replica_index"))),
+            ),
             **{key: self._info[key] for key in ("protocol_id", "manifest_sha256") if key in self._info},
             "action_contract": spec.contract,
             "action_shape": spec.shape,
@@ -325,10 +350,15 @@ class AlphaGymEnvBackend:
     def observe(self):
         if self._env is None:
             raise RuntimeError("Reset the AlphaGym environment first")
-        parts = tuple(_numeric_parts(self._raw["proprioception"]))
+        proprio = self._raw["proprioception"]
         cameras = self._raw["cameras"]
-        if not cameras and self._env.default_camera is not None:
+        if self._autolife is not None:
+            # Sensor frames are acquired on demand. The operator camera is recorder-only.
+            proprio = {key: proprio[key] for key in ("qpos", "qvel", "base_pose_wxyz")}
+            cameras = {}
+        elif not cameras and self._env.default_camera is not None:
             cameras = {self._env.default_camera: self._env.render()}
+        parts = tuple(_numeric_parts(proprio))
         cameras = {name: _camera(frame) for name, frame in cameras.items()}
         mobile = self._mobile_observation(cameras) if self._mobile is not None else {}
         return {
@@ -377,7 +407,15 @@ class AlphaGymEnvBackend:
         }
         if self._mobile is not None and isinstance(metrics := self._info.get("native_metrics"), Mapping):
             score["native_metrics"] = dict(metrics)
+        if self._autolife is not None:
+            score.update(self._autolife.score())
         return score
+
+    def evaluate_terminal(self):
+        if self._autolife is None:
+            raise RuntimeError("The current task has no deferred terminal evaluator")
+        self._autolife.evaluate_terminal()
+        return self.score()
 
     def set_tick_guard(self, guard):
         self._guard = guard
@@ -407,7 +445,7 @@ class AlphaGymEnvBackend:
         self._stopped = True
 
     def close(self):
-        self._mobile = None
+        self._mobile = self._autolife = None
         if self._env is not None:
             self._env.close()
             self._env = None
@@ -422,7 +460,9 @@ class AlphaGymEnvBackend:
         self._raw, _, terminated, truncated, self._info = self._env.step(action)
         self._controls += 1
         self._finished = (terminated, truncated)
-        if self._recorder is not None:
+        if self._autolife is not None:
+            self._autolife.record()
+        elif self._recorder is not None:
             sim_time = self._info.get("sim_time")
             if sim_time is not None:
                 physics_step = self._info.get("physics_step")
@@ -564,6 +604,8 @@ class AlphaGymEnvBackend:
             return self._mobile_ticks.bounded(
                 self._mobile.execute, name, args, max_controls=max_controls, envelope=envelope, lease=lease
             )
+        if self._autolife is not None:
+            return self._autolife.execute(name, args, max_controls, envelope, lease)
         if name in {"plan_motion", "plan_task"}:
             return self._plan(name, args, lease["expires_monotonic"])
         budget = min(max_controls, envelope.get("max_controls", max_controls))
@@ -621,8 +663,7 @@ def _preflight(gym, backend, env_id, task, cases):
     if env_id in {"dual_franka", "dual_flexiv"} and find_spec("pybullet") is None:
         raise ValueError("Install pybullet in the configured AlphaGym worker")
     if env_id in {"autolife", "behavior_1k"}:
-        endpoint = backend._options.get("endpoint")
-        if not isinstance(endpoint, str) or not endpoint.strip() or find_spec("grpc") is None:
+        if find_spec("grpc") is None:
             raise ValueError("Configure a worker endpoint and install AlphaGym remote dependencies")
     for case in cases:
         if env_id == "dual_franka" and (
@@ -631,6 +672,10 @@ def _preflight(gym, backend, env_id, task, cases):
             backend._composition(case)
             continue
         options = _options(env_id, task, backend._options, case)
+        if env_id in {"autolife", "behavior_1k"}:
+            endpoint = options.get("endpoint")
+            if not isinstance(endpoint, str) or not endpoint.strip():
+                raise ValueError("Configure a worker endpoint and install AlphaGym remote dependencies")
         if case.get("seed") is not None and options.setdefault("seed", case["seed"]) != case["seed"]:
             raise ValueError("Configured seed differs from the selected case")
         checked = gym.preflight(env_id, task=task, **options)
@@ -689,6 +734,8 @@ def build(config):
         task_planner=planner,
         cartesian_step_m=config.get("franka_cartesian_step_m"),
         mobile_household=config.get("mobile_household", False),
+        autolife_tools=config.get("autolife_tools", False),
+        control_limit=config.get("_control_limit"),
         resolve_case=getattr(alpha_gym, "resolve_case", None),
     )
     _preflight(alpha_gym, backend, env_id, task, config.get("_preflight_cases"))

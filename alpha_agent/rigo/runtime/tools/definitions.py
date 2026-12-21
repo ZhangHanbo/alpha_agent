@@ -53,6 +53,7 @@ class ToolDefinition:
     control_limit_arg: str | None = None
     lease: Callable | None = None
     units: tuple[str, ...] = ()
+    environment: str | None = None
 
     @property
     def schema(self):
@@ -335,7 +336,35 @@ _SPECS = (
         lease=_workspace_lease,
     ),
 )
-REGISTRY = {spec.name: spec for spec in _SPECS}
+
+
+def _autolife_tools():
+    try:
+        from cap_harness.autolife import tool_specs
+    except ModuleNotFoundError as error:
+        if error.name not in {"cap_harness", "cap_harness.autolife"}:
+            raise
+        return
+    for spec in tool_specs():
+        read = spec["effect"] == "read"
+        if spec["effect"] not in {"action", "read"}:
+            raise ValueError("Unknown AutoLife tool effect")
+        yield ToolDefinition(
+            spec["name"],
+            spec["description"],
+            spec["parameters"],
+            "autolife",
+            effect=EffectClass.NONE if read else EffectClass.FREE_MOTION,
+            environment="autolife",
+            planner=read,
+            lease=_mobile_lease,
+        )
+
+
+AUTOLIFE_TOOLS = tuple(_autolife_tools())
+REGISTRY = {spec.name: spec for spec in (*_SPECS, *AUTOLIFE_TOOLS)}
+if len(REGISTRY) != len(_SPECS) + len(AUTOLIFE_TOOLS):
+    raise ValueError("Duplicate native tool name")
 
 
 def definition_for(name: str) -> ToolDefinition | None:

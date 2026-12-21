@@ -168,7 +168,8 @@ def schedule(raw, path, local, registry, *, submitting=False, explicit=None, met
         environment = native._native_config(config, path, local)
         if explicit:
             explicit(environment, task, machine)
-        environment["recording"] = "video"
+        fps = environment["simulator"].pop("recording_fps", None)
+        environment["recording"] = {"level": "video", "fps": fps} if fps is not None else "video"
         environment["evaluation_contract"] = HARNESS_V3
         artifact, history = _frozen(task, spec, machine, location.parent if location else Path.cwd())
         cache[(task["environment"], task["task"])] = (environment, artifact, history)

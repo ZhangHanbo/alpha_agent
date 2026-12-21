@@ -63,6 +63,8 @@ def _diff(old, new):
 
 
 class Episode:
+    _initial_code = staticmethod(code)
+
     def __init__(self, config, case, limit, backend_factory, tools, artifact, emit, cancelled):
         self.started = monotonic()
         self.limits = Limits.resolve(config, limit, case)
@@ -76,7 +78,7 @@ class Episode:
         provenance = preparation.get("provenance") or {}
         self.preparation_resets = frozenset(preparation.get("reset_digests") or provenance.get("reset_digests") or ())
         self.initial = deepcopy(artifact)
-        self.active_source, self.active_digest = code(self.initial) if self.initial else ("", None)
+        self.active_source, self.active_digest = self._initial_code(self.initial) if self.initial else ("", None)
         self.spec = {}
         self.read_tools = {"observe", "observation.capture", "focus_view"}
         for desc in [*getattr(tools, "specs", ()), *getattr(tools, "descriptors", {}).values()]:

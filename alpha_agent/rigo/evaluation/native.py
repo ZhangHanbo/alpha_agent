@@ -87,6 +87,9 @@ class NativeBackend:
             maximum = self.remaining_budget[name]
             key = "max_" + name
             runtime[key] = min(runtime.get(key, maximum), maximum)
+        simulator = self.config.get("simulator", {})
+        if simulator.get("autolife_tools"):
+            simulator["_control_limit"] = runtime["max_controls"]
         self.hosted = self.stack.enter_context(
             hosted_episode(
                 {**self.config, "tools": canonical_profile(self.config.get("tools", "manipulation"))},
@@ -143,6 +146,7 @@ class NativeBackend:
     def score(self):
         if self.hosted is None:
             return {"scored": False}
+        self.hosted.session.evaluate_terminal()
         result = self.hosted.finish()
         if result["status"] != "completed":
             raise RuntimeError(result.get("error") or "Native trial failed to finalize")
